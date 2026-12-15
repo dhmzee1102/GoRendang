@@ -1,5 +1,5 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../app_settings.dart';
 import '../models/recipe.dart';
 import '../widgets/recipe_image.dart';
@@ -28,7 +28,9 @@ class _SearchPageState extends State<SearchPage> {
   final difficulties = const ['Easy', 'Medium', 'Hard'];
   final ingredients = const ['Chicken', 'Rice', 'Bread', 'Egg', 'Noodle', 'Sardine'];
 
-  final _stream = FirebaseFirestore.instance.collection('recipe').snapshots();
+  final _stream = Supabase.instance.client
+      .from('recipes')
+      .stream(primaryKey: ['id']);
 
   int get _activeFilters =>
       selectedCuisines.length +
@@ -130,7 +132,7 @@ class _SearchPageState extends State<SearchPage> {
               ),
             ),
             Expanded(
-              child: StreamBuilder<QuerySnapshot>(
+              child: StreamBuilder<List<Map<String, dynamic>>>(
                 stream: _stream,
                 builder: (context, snapshot) {
                   if (snapshot.hasError) {
@@ -139,8 +141,8 @@ class _SearchPageState extends State<SearchPage> {
                   if (!snapshot.hasData) {
                     return const Center(child: CircularProgressIndicator());
                   }
-                  final results = snapshot.data!.docs
-                      .map(Recipe.fromFirestore)
+                  final results = snapshot.data!
+                      .map(Recipe.fromMap)
                       .where(_matches)
                       .toList();
 

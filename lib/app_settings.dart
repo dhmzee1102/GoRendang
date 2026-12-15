@@ -6,6 +6,7 @@ class AppSettings {
 
   static final ValueNotifier<double> fontSize = ValueNotifier(16.0);
   static final ValueNotifier<bool> gridLayout = ValueNotifier(true);
+  static final ValueNotifier<bool> darkMode = ValueNotifier(false);
 }
 
 const brandColor = 0xFFB86428;

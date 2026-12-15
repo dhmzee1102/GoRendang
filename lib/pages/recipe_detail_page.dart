@@ -1,5 +1,5 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../app_settings.dart';
 import '../models/recipe.dart';
 import '../widgets/recipe_image.dart';
@@ -15,15 +15,16 @@ class RecipeDetailPage extends StatefulWidget {
 
 class _RecipeDetailPageState extends State<RecipeDetailPage> {
   int servings = 1;
-  late final DocumentReference _doc =
-      FirebaseFirestore.instance.collection('recipe').doc(widget.recipeId);
-  late final Stream<DocumentSnapshot> _stream = _doc.snapshots();
+  late final Stream<List<Map<String, dynamic>>> _stream = Supabase
+      .instance.client
+      .from('recipes')
+      .stream(primaryKey: ['id']).eq('id', widget.recipeId);
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      body: StreamBuilder<DocumentSnapshot>(
+      body: StreamBuilder<List<Map<String, dynamic>>>(
         stream: _stream,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
@@ -32,10 +33,10 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
           if (!snapshot.hasData) {
             return const Center(child: CircularProgressIndicator());
           }
-          if (!snapshot.data!.exists) {
+          if (snapshot.data!.isEmpty) {
             return _status(context, 'Recipe not found.');
           }
-          final recipe = Recipe.fromFirestore(snapshot.data!);
+          final recipe = Recipe.fromMap(snapshot.data!.first);
 
           return CustomScrollView(
             slivers: [
@@ -61,7 +62,10 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                       tooltip: recipe.isFavorite
                           ? 'Remove from favorites'
                           : 'Add to favorites',
-                      onTap: () => _doc.update({'isFavorite': !recipe.isFavorite}),
+                      onTap: () => Supabase.instance.client
+                          .from('recipes')
+                          .update({'is_favorite': !recipe.isFavorite})
+                          .eq('id', recipe.id),
                     ),
                   ),
                 ],

@@ -1,7 +1,7 @@
 import 'dart:math';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../app_settings.dart';
 import '../models/recipe.dart';
 import '../widgets/recipe_image.dart';
@@ -25,7 +25,9 @@ class _HomePageState extends State<HomePage> {
     'Snack',
     'Side Dish',
   ];
-  final _stream = FirebaseFirestore.instance.collection('recipe').snapshots();
+  final _stream = Supabase.instance.client
+      .from('recipes')
+      .stream(primaryKey: ['id']);
 
   void _openRecipe(Recipe recipe) {
     Navigator.push(
@@ -35,10 +37,10 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _toggleFavorite(Recipe recipe) {
-    FirebaseFirestore.instance
-        .collection('recipe')
-        .doc(recipe.id)
-        .update({'isFavorite': !recipe.isFavorite});
+    Supabase.instance.client
+        .from('recipes')
+        .update({'is_favorite': !recipe.isFavorite})
+        .eq('id', recipe.id);
   }
 
   @override
@@ -46,11 +48,11 @@ class _HomePageState extends State<HomePage> {
     return Scaffold(
       backgroundColor: const Color(0xFFF5F5F5),
       body: SafeArea(
-        child: StreamBuilder<QuerySnapshot>(
+        child: StreamBuilder<List<Map<String, dynamic>>>(
           stream: _stream,
           builder: (context, snapshot) {
             final all = snapshot.hasData
-                ? snapshot.data!.docs.map(Recipe.fromFirestore).toList()
+                ? snapshot.data!.map(Recipe.fromMap).toList()
                 : <Recipe>[];
             final filtered = all.where((r) {
               final matchesCategory =

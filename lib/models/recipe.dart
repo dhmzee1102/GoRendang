@@ -1,5 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-
 class Ingredient {
   final String name;
   final String quantity;
@@ -34,7 +32,14 @@ class Ingredient {
     final text = scaled == scaled.roundToDouble()
         ? scaled.toInt().toString()
         : scaled.toStringAsFixed(1);
-    return text + quantity.substring(match.end);
+    var rest = quantity.substring(match.end);
+    if (scaled > 1) {
+      rest = rest.replaceFirstMapped(
+        RegExp(r'\b(box|packet|can|cup|clove|piece|slice|tbsp|tsp)\b', caseSensitive: false),
+        (m) => m.group(1)!.toLowerCase() == 'box' ? '${m.group(1)}es' : '${m.group(1)}s',
+      );
+    }
+    return text + rest;
   }
 }
 
@@ -69,25 +74,23 @@ class Recipe {
     required this.ingredients,
   });
 
-  factory Recipe.fromFirestore(DocumentSnapshot doc) {
-    final data = doc.data() as Map<String, dynamic>;
+  factory Recipe.fromMap(Map<String, dynamic> data) {
     final ingredientsFromDb = data['ingredients'] as List<dynamic>? ?? [];
     final stepsFromDb = data['steps'] as List<dynamic>? ?? [];
 
     return Recipe(
-      id: doc.id,
+      id: (data['id'] ?? '').toString(),
       name: data['name'] ?? 'No Name',
       calories: (data['calories'] ?? 0).toInt(),
       duration: (data['duration'] ?? 0).toInt(),
       rating: (data['rating'] ?? 0.0).toDouble(),
       reviews: (data['reviews'] ?? 0).toInt(),
-      // Firestore stores the photo under `image`; keep `imageUrl` as a fallback.
-      imageUrl: data['image'] ?? data['imageUrl'] ?? '',
+      imageUrl: data['image_url'] ?? data['image'] ?? '',
       category: data['category'] ?? '',
       cuisine: data['cuisine'] ?? '',
       difficulty: data['difficulty'] ?? '',
       steps: stepsFromDb.map((s) => s.toString()).toList(),
-      isFavorite: data['isFavorite'] ?? false,
+      isFavorite: data['is_favorite'] ?? false,
       ingredients: ingredientsFromDb
           .map((i) => Ingredient.fromMap(Map<String, dynamic>.from(i)))
           .toList(),

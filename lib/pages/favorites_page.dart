@@ -1,5 +1,5 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../app_settings.dart';
 import '../models/recipe.dart';
 import '../widgets/recipe_image.dart';
@@ -37,11 +37,11 @@ class FavoritesPage extends StatelessWidget {
             // List
             Expanded(
               child: Container(
-                child: StreamBuilder<QuerySnapshot>(
-                  stream: FirebaseFirestore.instance
-                      .collection('recipe')
-                      .where('isFavorite', isEqualTo: true)
-                      .snapshots(),
+                child: StreamBuilder<List<Map<String, dynamic>>>(
+                  stream: Supabase.instance.client
+                      .from('recipes')
+                      .stream(primaryKey: ['id'])
+                      .eq('is_favorite', true),
                   builder: (context, snapshot) {
                     if (snapshot.connectionState == ConnectionState.waiting) {
                       return _buildShimmerEffect();
@@ -71,7 +71,7 @@ class FavoritesPage extends StatelessWidget {
                         ),
                       );
                     }
-                    if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+                    if (!snapshot.hasData || snapshot.data!.isEmpty) {
                       return Center(
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
@@ -107,8 +107,8 @@ class FavoritesPage extends StatelessWidget {
                       );
                     }
 
-                    final favoriteRecipes = snapshot.data!.docs
-                        .map((doc) => Recipe.fromFirestore(doc))
+                    final favoriteRecipes = snapshot.data!
+                        .map(Recipe.fromMap)
                         .toList();
 
                     return ListView.builder(
@@ -121,13 +121,9 @@ class FavoritesPage extends StatelessWidget {
                             key: Key(recipe.id),
                             direction: DismissDirection.endToStart,
                             onDismissed: (direction) {
-                              // Immediately update Firestore to remove from favorites
-                              final docRef = FirebaseFirestore.instance
-                                  .collection('recipe')
-                                  .doc(recipe.id);
-                              docRef.update({'isFavorite': false});
+                              final table = Supabase.instance.client.from('recipes');
+                              table.update({'is_favorite': false}).eq('id', recipe.id);
 
-                              // Show a SnackBar with an Undo button
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
                                   content: Text(
@@ -135,8 +131,7 @@ class FavoritesPage extends StatelessWidget {
                                   action: SnackBarAction(
                                     label: 'UNDO',
                                     onPressed: () {
-                                      // If undo is pressed, set isFavorite back to true
-                                      docRef.update({'isFavorite': true});
+                                      table.update({'is_favorite': true}).eq('id', recipe.id);
                                     },
                                   ),
                                 ),

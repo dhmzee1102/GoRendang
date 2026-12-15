@@ -98,12 +98,15 @@ class SettingsPage extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Dark mode'),
-                    subtitle: const Text('Coming soon'),
-                    value: false,
-                    onChanged: null,
+                  ValueListenableBuilder<bool>(
+                    valueListenable: AppSettings.darkMode,
+                    builder: (context, isDark, _) => SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Dark mode'),
+                      value: isDark,
+                      activeThumbColor: const Color(brandColor),
+                      onChanged: (v) => AppSettings.darkMode.value = v,
+                    ),
                   ),
                 ],
               ),

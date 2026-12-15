@@ -1,26 +1,17 @@
 import 'package:flutter/material.dart';
-import 'package:firebase_core/firebase_core.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'app_settings.dart';
 import 'pages/home_page.dart';
 import 'pages/favorites_page.dart';
 import 'pages/search_page.dart';
 import 'pages/settings_page.dart';
-import 'app_settings.dart';
 
 void main() async {
-  // Ensure that Flutter bindings are initialized
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Manually initialize Firebase with your configuration
-  await Firebase.initializeApp(
-    options: const FirebaseOptions(
-      apiKey: "AIzaSyAHMNkK9po-Q6pdtqYIvfmNitZbey5PA2A", // Replace with your new key
-      authDomain: "app-cooking-83d75.firebaseapp.com",
-      projectId: "app-cooking-83d75",
-      storageBucket: "app-cooking-83d75.appspot.com", // Corrected domain
-      messagingSenderId: "966214941981",
-      appId: "1:966214941981:web:602e0a5a5473dd18eef5f4",
-      measurementId: "G-9LP25P1YLP",
-    ),
+  await Supabase.initialize(
+    url: 'https://mfoxuetgpquwxkwqcdcn.supabase.co',
+    publishableKey: 'sb_publishable_Ac9Fqo5m-NujC2CrVFSQHA_X4ILxWdG',
   );
   runApp(const RecipeApp());
 }
@@ -30,36 +21,47 @@ class RecipeApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Recipe App',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(brandColor)),
-        scaffoldBackgroundColor: const Color(0xFFF5F5F5),
-      ),
-      // Keep a phone-width column on desktop and apply the font size setting.
-      builder: (context, child) {
-        return ValueListenableBuilder<double>(
-          valueListenable: AppSettings.fontSize,
-          builder: (context, size, _) {
-            return ColoredBox(
-              color: const Color(0xFFE9E1D9),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 480),
-                  child: MediaQuery(
-                    data: MediaQuery.of(context).copyWith(
-                      textScaler: TextScaler.linear(size / 16.0),
+    return ValueListenableBuilder<bool>(
+      valueListenable: AppSettings.darkMode,
+      builder: (context, isDark, _) => MaterialApp(
+        title: 'GoRendang',
+        debugShowCheckedModeBanner: false,
+        themeMode: isDark ? ThemeMode.dark : ThemeMode.light,
+        theme: ThemeData(
+          colorScheme: ColorScheme.fromSeed(seedColor: const Color(brandColor)),
+          scaffoldBackgroundColor: const Color(0xFFF5F5F5),
+        ),
+        darkTheme: ThemeData(
+          colorScheme: ColorScheme.fromSeed(
+            seedColor: const Color(brandColor),
+            brightness: Brightness.dark,
+          ),
+          scaffoldBackgroundColor: const Color(0xFF181512),
+        ),
+        // Keep a phone-width column on desktop and apply the font size setting.
+        builder: (context, child) {
+          return ValueListenableBuilder<double>(
+            valueListenable: AppSettings.fontSize,
+            builder: (context, size, _) {
+              return ColoredBox(
+                color: isDark ? const Color(0xFF100E0C) : const Color(0xFFE9E1D9),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 480),
+                    child: MediaQuery(
+                      data: MediaQuery.of(context).copyWith(
+                        textScaler: TextScaler.linear(size / 16.0),
+                      ),
+                      child: child!,
                     ),
-                    child: child!,
                   ),
                 ),
-              ),
-            );
-          },
-        );
-      },
-      home: const MainScreen(),
+              );
+            },
+          );
+        },
+        home: const MainScreen(),
+      ),
     );
   }
 }
