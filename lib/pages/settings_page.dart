@@ -4,28 +4,27 @@ import '../app_settings.dart';
 class SettingsPage extends StatelessWidget {
   const SettingsPage({Key? key}) : super(key: key);
 
-  static const _text = Color(0xFF2E2E2E);
-
-  Widget _section(IconData icon, String title) {
+  Widget _section(BuildContext context, IconData icon, String title) {
+    final onSurface = Theme.of(context).colorScheme.onSurface;
     return Padding(
       padding: const EdgeInsets.only(top: 8, bottom: 12),
       child: Row(
         children: [
-          Icon(icon, color: _text, size: 20),
+          Icon(icon, color: onSurface, size: 20),
           const SizedBox(width: 8),
           Text(title,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: _text)),
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: onSurface)),
         ],
       ),
     );
   }
 
-  Widget _card({required Widget child}) {
+  Widget _card(BuildContext context, {required Widget child}) {
     return Container(
       margin: const EdgeInsets.only(bottom: 20),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(16),
       ),
       child: child,
@@ -34,18 +33,19 @@ class SettingsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final onSurface = Theme.of(context).colorScheme.onSurface;
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F5),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
-            const Text('Settings',
-                style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: _text)),
+            Text('Settings',
+                style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: onSurface)),
             const SizedBox(height: 16),
 
-            _section(Icons.visibility_outlined, 'Appearance & Display'),
+            _section(context, Icons.visibility_outlined, 'Appearance & Display'),
             _card(
+              context,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -112,8 +112,9 @@ class SettingsPage extends StatelessWidget {
               ),
             ),
 
-            _section(Icons.help_outline, 'Help & Info'),
+            _section(context, Icons.help_outline, 'Help & Info'),
             _card(
+              context,
               child: ListTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('About the app'),

@@ -22,8 +22,10 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final onSurface = theme.colorScheme.onSurface;
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: theme.cardColor,
       body: StreamBuilder<List<Map<String, dynamic>>>(
         stream: _stream,
         builder: (context, snapshot) {
@@ -43,8 +45,8 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
               SliverAppBar(
                 expandedHeight: 280,
                 pinned: true,
-                backgroundColor: Colors.white,
-                foregroundColor: const Color(0xFF2E2E2E),
+                backgroundColor: theme.cardColor,
+                foregroundColor: onSurface,
                 leading: Padding(
                   padding: const EdgeInsets.all(8),
                   child: _CircleButton(
@@ -79,10 +81,10 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                   delegate: SliverChildListDelegate([
                     Text(
                       recipe.name,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 24,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF2E2E2E),
+                        color: onSurface,
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -110,17 +112,17 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                     // Ingredients header with servings stepper on the same row
                     Row(
                       children: [
-                        const Expanded(
+                        Expanded(
                           child: Text(
                             'Ingredients',
                             style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.bold,
-                              color: Color(0xFF2E2E2E),
+                              color: onSurface,
                             ),
                           ),
                         ),
-                        Text('Servings', style: TextStyle(color: Colors.grey[700])),
+                        Text('Servings', style: TextStyle(color: onSurface.withValues(alpha: 0.7))),
                         const SizedBox(width: 8),
                         Container(
                           decoration: BoxDecoration(
@@ -165,7 +167,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: Colors.grey[200]!),
+                            border: Border.all(color: theme.dividerColor.withValues(alpha: 0.3)),
                           ),
                           child: Row(
                             children: [
@@ -173,7 +175,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                                 width: 44,
                                 height: 44,
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFF7F1EB),
+                                  color: theme.colorScheme.surfaceContainerHighest,
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 alignment: Alignment.center,
@@ -184,10 +186,10 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                               Expanded(
                                 child: Text(
                                   ingredient.name,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 15,
                                     fontWeight: FontWeight.w500,
-                                    color: Color(0xFF2E2E2E),
+                                    color: onSurface,
                                   ),
                                 ),
                               ),
@@ -196,7 +198,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                                 child: Text(
                                   ingredient.scaledQuantity(servings),
                                   textAlign: TextAlign.right,
-                                  style: TextStyle(fontSize: 13, color: Colors.grey[700]),
+                                  style: TextStyle(fontSize: 13, color: onSurface.withValues(alpha: 0.7)),
                                 ),
                               ),
                             ],
@@ -205,12 +207,12 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
 
                     if (recipe.steps.isNotEmpty) ...[
                       const SizedBox(height: 20),
-                      const Text(
+                      Text(
                         'Steps',
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF2E2E2E),
+                          color: onSurface,
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -236,10 +238,10 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                               Expanded(
                                 child: Text(
                                   recipe.steps[i],
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 15,
                                     height: 1.45,
-                                    color: Color(0xFF3A3A3A),
+                                    color: onSurface.withValues(alpha: 0.9),
                                   ),
                                 ),
                               ),
@@ -274,12 +276,13 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
   }
 
   Widget _info(IconData icon, String text, {Color? color}) {
+    final muted = Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.75);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 18, color: color ?? Colors.grey[700]),
+        Icon(icon, size: 18, color: color ?? muted),
         const SizedBox(width: 4),
-        Text(text, style: TextStyle(fontSize: 14, color: Colors.grey[800])),
+        Text(text, style: TextStyle(fontSize: 14, color: muted)),
       ],
     );
   }
@@ -315,13 +318,13 @@ class _CircleButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white,
+      color: Theme.of(context).cardColor,
       shape: const CircleBorder(),
       elevation: 2,
       child: IconButton(
         tooltip: tooltip,
         onPressed: onTap,
-        icon: Icon(icon, color: color ?? const Color(0xFF2E2E2E), size: 20),
+        icon: Icon(icon, color: color ?? Theme.of(context).colorScheme.onSurface, size: 20),
       ),
     );
   }

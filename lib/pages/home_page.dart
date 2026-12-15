@@ -45,8 +45,9 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final onSurface = theme.colorScheme.onSurface;
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F5),
       body: SafeArea(
         child: StreamBuilder<List<Map<String, dynamic>>>(
           stream: _stream,
@@ -66,14 +67,14 @@ class _HomePageState extends State<HomePage> {
             return ListView(
               padding: const EdgeInsets.symmetric(vertical: 20),
               children: [
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 20),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: Text(
                     'What are you\ncooking today?',
                     style: TextStyle(
                       fontSize: 24,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFF2E2E2E),
+                      color: onSurface,
                       height: 1.3,
                     ),
                   ),
@@ -91,7 +92,7 @@ class _HomePageState extends State<HomePage> {
                       hintStyle: TextStyle(color: Colors.grey[500], fontSize: 14),
                       prefixIcon: const Icon(Icons.search, color: Colors.grey),
                       filled: true,
-                      fillColor: Colors.white,
+                      fillColor: theme.cardColor,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                         borderSide: BorderSide.none,
@@ -156,14 +157,14 @@ class _HomePageState extends State<HomePage> {
                 const SizedBox(height: 25),
 
                 // Categories
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 20),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: Text(
                     'Categories',
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFF2E2E2E),
+                      color: onSurface,
                     ),
                   ),
                 ),
@@ -184,10 +185,10 @@ class _HomePageState extends State<HomePage> {
                         showCheckmark: false,
                         onSelected: (_) => setState(() => selectedCategory = c),
                         selectedColor: const Color(brandColor),
-                        backgroundColor: Colors.white,
+                        backgroundColor: theme.cardColor,
                         side: BorderSide.none,
                         labelStyle: TextStyle(
-                          color: selected ? Colors.white : const Color(0xFF5A5A5A),
+                          color: selected ? Colors.white : onSurface.withValues(alpha: 0.75),
                           fontWeight: selected ? FontWeight.bold : FontWeight.normal,
                         ),
                       );
@@ -254,10 +255,10 @@ class _SectionTitle extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
       child: Text(
         text,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 18,
           fontWeight: FontWeight.bold,
-          color: Color(0xFF2E2E2E),
+          color: Theme.of(context).colorScheme.onSurface,
         ),
       ),
     );
@@ -288,8 +289,9 @@ class _FavoriteButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Material(
-      color: Colors.white,
+      color: theme.cardColor,
       shape: const CircleBorder(),
       child: IconButton(
         tooltip: isFavorite ? 'Remove from favorites' : 'Add to favorites',
@@ -297,7 +299,7 @@ class _FavoriteButton extends StatelessWidget {
         onPressed: onTap,
         icon: Icon(
           isFavorite ? Icons.favorite : Icons.favorite_border,
-          color: isFavorite ? Colors.red : Colors.grey[700],
+          color: isFavorite ? Colors.red : theme.colorScheme.onSurface.withValues(alpha: 0.7),
           size: 20,
         ),
       ),
@@ -311,14 +313,15 @@ class _Meta extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = TextStyle(fontSize: 12, color: Colors.grey[700]);
+    final muted = Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65);
+    final style = TextStyle(fontSize: 12, color: muted);
     return Row(
       children: [
-        Icon(Icons.local_fire_department, size: 14, color: Colors.grey[700]),
+        Icon(Icons.local_fire_department, size: 14, color: muted),
         const SizedBox(width: 3),
         Text('${recipe.calories} Cal', style: style),
         const SizedBox(width: 12),
-        Icon(Icons.access_time, size: 14, color: Colors.grey[700]),
+        Icon(Icons.access_time, size: 14, color: muted),
         const SizedBox(width: 3),
         Text('${recipe.duration} Min', style: style),
       ],
@@ -344,7 +347,7 @@ class RecipeCard extends StatelessWidget {
       width: 170,
       margin: const EdgeInsets.only(right: 14),
       child: Material(
-        color: Colors.white,
+        color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(14),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -374,10 +377,10 @@ class RecipeCard extends StatelessWidget {
                       recipe.name,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF2E2E2E),
+                        color: Theme.of(context).colorScheme.onSurface,
                         height: 1.2,
                       ),
                     ),
@@ -409,7 +412,7 @@ class RecipeListTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white,
+      color: Theme.of(context).cardColor,
       borderRadius: BorderRadius.circular(14),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -426,10 +429,10 @@ class RecipeListTile extends StatelessWidget {
                     recipe.name,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFF2E2E2E),
+                      color: Theme.of(context).colorScheme.onSurface,
                     ),
                   ),
                   const SizedBox(height: 6),

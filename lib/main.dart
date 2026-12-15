@@ -30,6 +30,7 @@ class RecipeApp extends StatelessWidget {
         theme: ThemeData(
           colorScheme: ColorScheme.fromSeed(seedColor: const Color(brandColor)),
           scaffoldBackgroundColor: const Color(0xFFF5F5F5),
+          cardColor: Colors.white,
         ),
         darkTheme: ThemeData(
           colorScheme: ColorScheme.fromSeed(
@@ -37,6 +38,7 @@ class RecipeApp extends StatelessWidget {
             brightness: Brightness.dark,
           ),
           scaffoldBackgroundColor: const Color(0xFF181512),
+          cardColor: const Color(0xFF24201C),
         ),
         // Keep a phone-width column on desktop and apply the font size setting.
         builder: (context, child) {
@@ -88,7 +90,7 @@ class _MainScreenState extends State<MainScreen> {
       body: IndexedStack(index: _currentIndex, children: pages),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: Theme.of(context).cardColor,
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.1),
@@ -111,7 +113,7 @@ class _MainScreenState extends State<MainScreen> {
             });
           },
           type: BottomNavigationBarType.fixed,
-          backgroundColor: Colors.white,
+          backgroundColor: Theme.of(context).cardColor,
           selectedItemColor: const Color(0xFFB86428),
           unselectedItemColor: Colors.grey,
           selectedFontSize: 12,

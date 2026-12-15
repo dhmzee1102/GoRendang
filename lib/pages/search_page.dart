@@ -82,8 +82,8 @@ class _SearchPageState extends State<SearchPage> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F5),
       body: SafeArea(
         child: Column(
           children: [
@@ -99,7 +99,7 @@ class _SearchPageState extends State<SearchPage> {
                         hintStyle: TextStyle(color: Colors.grey[500], fontSize: 14),
                         prefixIcon: const Icon(Icons.search, color: Colors.grey),
                         filled: true,
-                        fillColor: Colors.white,
+                        fillColor: theme.cardColor,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
                           borderSide: BorderSide.none,
@@ -116,7 +116,7 @@ class _SearchPageState extends State<SearchPage> {
                       tooltip: showFilters ? 'Hide filters' : 'Show filters',
                       style: IconButton.styleFrom(
                         backgroundColor:
-                            showFilters ? const Color(brandColor) : Colors.white,
+                            showFilters ? const Color(brandColor) : theme.cardColor,
                         foregroundColor:
                             showFilters ? Colors.white : const Color(brandColor),
                         shape: RoundedRectangleBorder(
@@ -209,10 +209,12 @@ class _SearchPageState extends State<SearchPage> {
   }
 
   Widget _buildFilters(int count) {
+    final theme = Theme.of(context);
+    final onSurface = theme.colorScheme.onSurface;
     Widget title(String t) => Padding(
           padding: const EdgeInsets.only(top: 14, bottom: 8),
           child: Text(t,
-              style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF2E2E2E))),
+              style: TextStyle(fontWeight: FontWeight.bold, color: onSurface)),
         );
 
     Widget chips(List<String> options, bool Function(String) isOn, void Function(String) toggle) {
@@ -227,9 +229,9 @@ class _SearchPageState extends State<SearchPage> {
             onSelected: (_) => setState(() => toggle(o)),
             selectedColor: const Color(brandColor),
             checkmarkColor: Colors.white,
-            backgroundColor: const Color(0xFFF7F1EB),
+            backgroundColor: theme.colorScheme.surfaceContainerHighest,
             side: BorderSide.none,
-            labelStyle: TextStyle(color: on ? Colors.white : const Color(0xFF5A3A20)),
+            labelStyle: TextStyle(color: on ? Colors.white : onSurface),
           );
         }).toList(),
       );
@@ -241,7 +243,7 @@ class _SearchPageState extends State<SearchPage> {
       margin: const EdgeInsets.fromLTRB(20, 0, 20, 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: theme.cardColor,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
