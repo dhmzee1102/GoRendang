@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/material.dart';
+import '../app_settings.dart';
 import '../models/recipe.dart';
+import '../widgets/recipe_image.dart';
 
 class RecipeDetailPage extends StatefulWidget {
   final String recipeId;
@@ -14,199 +15,99 @@ class RecipeDetailPage extends StatefulWidget {
 
 class _RecipeDetailPageState extends State<RecipeDetailPage> {
   int servings = 1;
+  late final DocumentReference _doc =
+      FirebaseFirestore.instance.collection('recipe').doc(widget.recipeId);
+  late final Stream<DocumentSnapshot> _stream = _doc.snapshots();
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-        backgroundColor: Colors.white,
-        body: FutureBuilder<DocumentSnapshot>(
-      future: FirebaseFirestore.instance.collection('recipe').doc(widget.recipeId).get(),
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        if (snapshot.hasError) {
-          return const Center(child: Text('Error fetching recipe.'));
-        }
-        if (!snapshot.hasData || !snapshot.data!.exists) {
-          return const Center(child: Text('Recipe not found.'));
-        }
+      backgroundColor: Colors.white,
+      body: StreamBuilder<DocumentSnapshot>(
+        stream: _stream,
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return _status(context, 'Could not load this recipe.');
+          }
+          if (!snapshot.hasData) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (!snapshot.data!.exists) {
+            return _status(context, 'Recipe not found.');
+          }
+          final recipe = Recipe.fromFirestore(snapshot.data!);
 
-        // Once data is loaded, create a Recipe object
-        final recipe = Recipe.fromFirestore(snapshot.data!);
-
-        // Build the UI using the fetched recipe
-        return SafeArea(
-          child: Column(
-            children: [
-              // Image Header
-              Stack(
-                children: [
-                  // Recipe Image at top
-                  Container(
-                    height: 300,
-                    width: double.infinity,
-                    decoration: BoxDecoration(
-                      image: DecorationImage(
-                        image: AssetImage(recipe.imageUrl), // Use AssetImage
-                        fit: BoxFit.cover,
-                      ),
-                    ),
+          return CustomScrollView(
+            slivers: [
+              SliverAppBar(
+                expandedHeight: 280,
+                pinned: true,
+                backgroundColor: Colors.white,
+                foregroundColor: const Color(0xFF2E2E2E),
+                leading: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: _CircleButton(
+                    icon: Icons.arrow_back,
+                    tooltip: 'Back',
+                    onTap: () => Navigator.pop(context),
                   ),
-
-                  // Overlay gradient for readability
-                  Container(
-                    height: 300,
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          Colors.black.withOpacity(0.3),
-                          Colors.black.withOpacity(0.1),
-                          Colors.transparent,
-                        ],
-                      ),
-                    ),
-                  ),
-
-                  // Back Button
-                  Positioned(
-                    top: 15,
-                    left: 15,
-                    child: GestureDetector(
-                      onTap: () => Navigator.pop(context),
-                      child: Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withOpacity(0.1),
-                              blurRadius: 10,
-                            ),
-                          ],
-                        ),
-                        child: const Icon(
-                          Icons.arrow_back,
-                          color: Color(0xFF2E2E2E),
-                        ),
-                      ),
-                    ),
-                  ),
-
-                  // Notification Button
-                  Positioned(
-                    top: 15,
-                    right: 15,
-                    child: Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(10),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.1),
-                            blurRadius: 10,
-                          ),
-                        ],
-                      ),
-                      child: const Icon(
-                        Icons.notifications_none,
-                        color: Color(0xFF2E2E2E),
-                      ),
+                ),
+                actions: [
+                  Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: _CircleButton(
+                      icon: recipe.isFavorite ? Icons.favorite : Icons.favorite_border,
+                      color: recipe.isFavorite ? Colors.red : null,
+                      tooltip: recipe.isFavorite
+                          ? 'Remove from favorites'
+                          : 'Add to favorites',
+                      onTap: () => _doc.update({'isFavorite': !recipe.isFavorite}),
                     ),
                   ),
                 ],
+                flexibleSpace: FlexibleSpaceBar(
+                  background: RecipeImage(recipe.imageUrl),
+                ),
               ),
-
-              // Content
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Title
-                      Text(
-                        recipe.name,
-                        style: const TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF2E2E2E),
-                        ),
+              SliverPadding(
+                padding: const EdgeInsets.all(20),
+                sliver: SliverList(
+                  delegate: SliverChildListDelegate([
+                    Text(
+                      recipe.name,
+                      style: const TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF2E2E2E),
                       ),
-                      const SizedBox(height: 15),
+                    ),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 16,
+                      runSpacing: 8,
+                      children: [
+                        _info(Icons.local_fire_department, '${recipe.calories} Cal'),
+                        _info(Icons.access_time, '${recipe.duration} Min'),
+                        _info(Icons.star, '${recipe.rating}/5 (${recipe.reviews})',
+                            color: Colors.amber[700]),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final tag in [recipe.cuisine, recipe.category, recipe.difficulty])
+                          if (tag.isNotEmpty) _tag(tag),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
 
-                      // Info Row
-                      Row(
-                        children: [
-                          const Icon(
-                            Icons.local_fire_department,
-                            size: 18,
-                            color: Colors.grey,
-                          ),
-                          const SizedBox(width: 5),
-                          Text(
-                            '${recipe.calories} Cal',
-                            style: const TextStyle(
-                              fontSize: 14,
-                              color: Colors.grey,
-                            ),
-                          ),
-                          const SizedBox(width: 20),
-                          const Icon(
-                            Icons.access_time,
-                            size: 18,
-                            color: Colors.grey,
-                          ),
-                          const SizedBox(width: 5),
-                          Text(
-                            '${recipe.duration} Min',
-                            style: const TextStyle(
-                              fontSize: 14,
-                              color: Colors.grey,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 15),
-
-                      // Rating
-                      Row(
-                        children: [
-                          const Icon(
-                            Icons.star,
-                            color: Colors.amber,
-                            size: 20,
-                          ),
-                          const SizedBox(width: 5),
-                          Text(
-                            '${recipe.rating}/5',
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFF2E2E2E),
-                            ),
-                          ),
-                          const SizedBox(width: 5),
-                          Text(
-                            '(${recipe.reviews} Reviews)',
-                            style: const TextStyle(
-                              fontSize: 14,
-                              color: Colors.grey,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 25),
-
-                      // Ingredients Header
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Text(
+                    // Ingredients header with servings stepper on the same row
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
                             'Ingredients',
                             style: TextStyle(
                               fontSize: 18,
@@ -214,124 +115,210 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                               color: Color(0xFF2E2E2E),
                             ),
                           ),
-                          const Text(
-                            'How many serving?',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: Colors.grey,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 15),
-
-                      // Servings Counter
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          Container(
-                            decoration: BoxDecoration(
-                              border: Border.all(color: Colors.grey[300]!),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Row(
-                              children: [
-                                IconButton(
-                                  onPressed: () {
-                                    if (servings > 1) {
-                                      setState(() {
-                                        servings--;
-                                      });
-                                    }
-                                  },
-                                  icon: const Icon(Icons.remove, size: 20),
-                                  color: const Color(0xFFB86428),
-                                ),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 15,
-                                  ),
-                                  child: Text(
-                                    '$servings',
-                                    style: const TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.bold,
-                                      color: Color(0xFF2E2E2E),
-                                    ),
-                                  ),
-                                ),
-                                IconButton(
-                                  onPressed: () {
-                                    setState(() {
-                                      servings++;
-                                    });
-                                  },
-                                  icon: const Icon(Icons.add, size: 20),
-                                  color: const Color(0xFFB86428),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 20),
-
-                      // Ingredients List
-                      ...recipe.ingredients.map((ingredient) {
-                        return Container(
-                          margin: const EdgeInsets.only(bottom: 15),
-                          padding: const EdgeInsets.all(15),
+                        ),
+                        Text('Servings', style: TextStyle(color: Colors.grey[700])),
+                        const SizedBox(width: 8),
+                        Container(
                           decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(15),
+                            border: Border.all(color: Colors.grey[300]!),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Row(
+                            children: [
+                              IconButton(
+                                tooltip: 'Fewer servings',
+                                visualDensity: VisualDensity.compact,
+                                onPressed: servings > 1
+                                    ? () => setState(() => servings--)
+                                    : null,
+                                icon: const Icon(Icons.remove, size: 18),
+                                color: const Color(brandColor),
+                              ),
+                              Text(
+                                '$servings',
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              IconButton(
+                                tooltip: 'More servings',
+                                visualDensity: VisualDensity.compact,
+                                onPressed: servings < 20
+                                    ? () => setState(() => servings++)
+                                    : null,
+                                icon: const Icon(Icons.add, size: 18),
+                                color: const Color(brandColor),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    ...recipe.ingredients.map((ingredient) => Container(
+                          margin: const EdgeInsets.only(bottom: 10),
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(12),
                             border: Border.all(color: Colors.grey[200]!),
                           ),
                           child: Row(
                             children: [
                               Container(
-                                width: 50,
-                                height: 50,
+                                width: 44,
+                                height: 44,
                                 decoration: BoxDecoration(
-                                  color: Colors.grey[100],
+                                  color: const Color(0xFFF7F1EB),
                                   borderRadius: BorderRadius.circular(10),
                                 ),
-                                child: Center(
-                                  child: Text(
-                                    ingredient.icon,
-                                    style: const TextStyle(fontSize: 28),
-                                  ),
-                                ),
+                                alignment: Alignment.center,
+                                child: Text(ingredient.icon,
+                                    style: const TextStyle(fontSize: 24)),
                               ),
-                              const SizedBox(width: 15),
+                              const SizedBox(width: 12),
                               Expanded(
                                 child: Text(
                                   ingredient.name,
                                   style: const TextStyle(
-                                    fontSize: 16,
+                                    fontSize: 15,
                                     fontWeight: FontWeight.w500,
                                     color: Color(0xFF2E2E2E),
                                   ),
                                 ),
                               ),
-                              Text(
-                                ingredient.quantity,
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  color: Colors.grey,
+                              const SizedBox(width: 8),
+                              Flexible(
+                                child: Text(
+                                  ingredient.scaledQuantity(servings),
+                                  textAlign: TextAlign.right,
+                                  style: TextStyle(fontSize: 13, color: Colors.grey[700]),
                                 ),
                               ),
                             ],
                           ),
-                        );
-                      }).toList(),
+                        )),
+
+                    if (recipe.steps.isNotEmpty) ...[
+                      const SizedBox(height: 20),
+                      const Text(
+                        'Steps',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF2E2E2E),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      for (var i = 0; i < recipe.steps.length; i++)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 14),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              CircleAvatar(
+                                radius: 13,
+                                backgroundColor: const Color(brandColor),
+                                child: Text(
+                                  '${i + 1}',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(
+                                  recipe.steps[i],
+                                  style: const TextStyle(
+                                    fontSize: 15,
+                                    height: 1.45,
+                                    color: Color(0xFF3A3A3A),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                     ],
-                  ),
+                  ]),
                 ),
               ),
             ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _status(BuildContext context, String text) {
+    return SafeArea(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          IconButton(
+            tooltip: 'Back',
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () => Navigator.pop(context),
           ),
-        );
-      },
-    ));
+          Expanded(child: Center(child: Text(text))),
+        ],
+      ),
+    );
+  }
+
+  Widget _info(IconData icon, String text, {Color? color}) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 18, color: color ?? Colors.grey[700]),
+        const SizedBox(width: 4),
+        Text(text, style: TextStyle(fontSize: 14, color: Colors.grey[800])),
+      ],
+    );
+  }
+
+  Widget _tag(String text) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF7F1EB),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        text,
+        style: const TextStyle(fontSize: 12, color: Color(0xFF8B4A1C)),
+      ),
+    );
+  }
+}
+
+class _CircleButton extends StatelessWidget {
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onTap;
+  final Color? color;
+
+  const _CircleButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+    this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white,
+      shape: const CircleBorder(),
+      elevation: 2,
+      child: IconButton(
+        tooltip: tooltip,
+        onPressed: onTap,
+        icon: Icon(icon, color: color ?? const Color(0xFF2E2E2E), size: 20),
+      ),
+    );
   }
 }

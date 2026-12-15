@@ -1,4 +1,9 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import '../app_settings.dart';
+import '../models/recipe.dart';
+import '../widgets/recipe_image.dart';
+import 'recipe_detail_page.dart';
 
 class SearchPage extends StatefulWidget {
   const SearchPage({Key? key}) : super(key: key);
@@ -9,409 +14,189 @@ class SearchPage extends StatefulWidget {
 
 class _SearchPageState extends State<SearchPage> {
   bool showFilters = false;
+  String query = '';
 
-  // Filter options
-  Set<String> selectedCuisines = {};
-  Set<String> selectedTypes = {};
-  Set<String> selectedDurations = {};
-  Set<String> selectedDifficulties = {};
-  Set<String> selectedIngredients = {};
+  final Set<String> selectedCuisines = {};
+  final Set<String> selectedTypes = {};
+  String? selectedDuration;
+  final Set<String> selectedDifficulties = {};
+  final Set<String> selectedIngredients = {};
 
-  final List<String> cuisines = ['Malay', 'Chinese', 'Indian', 'Western'];
-  final List<String> types = ['All', 'Breakfast', 'Dinner', 'Lunch'];
-  final List<String> durations = ['< 15 min', '15 - 30 min', '> 30 min'];
-  final List<String> difficulties = ['Easy', 'Medium', 'Hard'];
-  final List<String> ingredients = [
-    'Chicken',
-    'Rice',
-    'Bread',
-    'Egg',
-    'Noodle'
-  ];
+  final cuisines = const ['Malay', 'Chinese', 'Indian', 'Western'];
+  final types = const ['Breakfast', 'Lunch', 'Dinner', 'Snack', 'Side Dish'];
+  final durations = const ['< 15 min', '15 - 30 min', '> 30 min'];
+  final difficulties = const ['Easy', 'Medium', 'Hard'];
+  final ingredients = const ['Chicken', 'Rice', 'Bread', 'Egg', 'Noodle', 'Sardine'];
 
-  final List<SearchRecipe> recipes = [
-    SearchRecipe(
-      name: 'Pahang\nRendang Pahang\n(Opor Daging)',
-      image: 'assets/pahang.png',
-    ),
-    SearchRecipe(
-      name: 'Johor\nRendang Hati',
-      image: 'assets/johor.jpg',
-    ),
-    SearchRecipe(
-      name: 'Selangor\nRendang Landak',
-      image: 'assets/selangor.jpg',
-    ),
-    SearchRecipe(
-      name: 'Perak\nRendang Tok',
-      image: 'assets/perak.jpg',
-    ),
-  ];
+  final _stream = FirebaseFirestore.instance.collection('recipe').snapshots();
+
+  int get _activeFilters =>
+      selectedCuisines.length +
+      selectedTypes.length +
+      (selectedDuration == null ? 0 : 1) +
+      selectedDifficulties.length +
+      selectedIngredients.length;
+
+  bool _matches(Recipe r) {
+    if (query.isNotEmpty && !r.name.toLowerCase().contains(query)) return false;
+    if (selectedCuisines.isNotEmpty && !selectedCuisines.contains(r.cuisine)) return false;
+    if (selectedTypes.isNotEmpty && !selectedTypes.contains(r.category)) return false;
+    if (selectedDifficulties.isNotEmpty && !selectedDifficulties.contains(r.difficulty)) {
+      return false;
+    }
+    switch (selectedDuration) {
+      case '< 15 min':
+        if (r.duration >= 15) return false;
+        break;
+      case '15 - 30 min':
+        if (r.duration < 15 || r.duration > 30) return false;
+        break;
+      case '> 30 min':
+        if (r.duration <= 30) return false;
+        break;
+    }
+    if (selectedIngredients.isNotEmpty) {
+      final names = r.ingredients.map((i) => i.name.toLowerCase()).join(' ');
+      final hit = selectedIngredients.every((ing) {
+        final key = ing.toLowerCase();
+        return names.contains(key) ||
+            (key == 'noodle' && (names.contains('mee') || names.contains('noodles'))) ||
+            (key == 'egg' && names.contains('telur')) ||
+            (key == 'chicken' && names.contains('ayam')) ||
+            (key == 'sardine' && names.contains('sardin'));
+      });
+      if (!hit) return false;
+    }
+    return true;
+  }
+
+  void _reset() => setState(() {
+        selectedCuisines.clear();
+        selectedTypes.clear();
+        selectedDuration = null;
+        selectedDifficulties.clear();
+        selectedIngredients.clear();
+      });
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFB86428),
+      backgroundColor: const Color(0xFFF5F5F5),
       body: SafeArea(
         child: Column(
           children: [
-            // Header
             Padding(
-              padding: const EdgeInsets.all(20.0),
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
               child: Row(
                 children: [
                   Expanded(
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(15),
-                      ),
-                      child: TextField(
-                        decoration: InputDecoration(
-                          hintText: 'Search: Nasi, Maggi...',
-                          hintStyle: TextStyle(
-                            color: Colors.grey[400],
-                            fontSize: 14,
-                          ),
-                          prefixIcon:
-                              const Icon(Icons.search, color: Colors.grey),
-                          border: InputBorder.none,
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 20,
-                            vertical: 15,
-                          ),
+                    child: TextField(
+                      onChanged: (v) => setState(() => query = v.trim().toLowerCase()),
+                      decoration: InputDecoration(
+                        hintText: 'Search: Nasi, Maggi...',
+                        hintStyle: TextStyle(color: Colors.grey[500], fontSize: 14),
+                        prefixIcon: const Icon(Icons.search, color: Colors.grey),
+                        filled: true,
+                        fillColor: Colors.white,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide.none,
                         ),
+                        contentPadding: const EdgeInsets.symmetric(vertical: 14),
                       ),
                     ),
                   ),
                   const SizedBox(width: 10),
-                  GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        showFilters = !showFilters;
-                      });
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(10),
+                  Badge(
+                    isLabelVisible: _activeFilters > 0,
+                    label: Text('$_activeFilters'),
+                    child: IconButton.filled(
+                      tooltip: showFilters ? 'Hide filters' : 'Show filters',
+                      style: IconButton.styleFrom(
+                        backgroundColor:
+                            showFilters ? const Color(brandColor) : Colors.white,
+                        foregroundColor:
+                            showFilters ? Colors.white : const Color(brandColor),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        minimumSize: const Size(50, 50),
                       ),
-                      child: const Icon(
-                        Icons.tune,
-                        color: Color(0xFFB86428),
-                      ),
+                      onPressed: () => setState(() => showFilters = !showFilters),
+                      icon: const Icon(Icons.tune),
                     ),
                   ),
                 ],
               ),
             ),
-
-            // Filter Panel
-            if (showFilters)
-              Container(
-                margin: const EdgeInsets.symmetric(horizontal: 20),
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF8B5A2B),
-                  borderRadius: BorderRadius.circular(15),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Search Filter',
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-
-                    // Cuisine
-                    const Text(
-                      'Cuisine',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 10,
-                      runSpacing: 10,
-                      children: cuisines.map((cuisine) {
-                        return FilterChip(
-                          label: Text(cuisine),
-                          selected: selectedCuisines.contains(cuisine),
-                          onSelected: (selected) {
-                            setState(() {
-                              if (selected) {
-                                selectedCuisines.add(cuisine);
-                              } else {
-                                selectedCuisines.remove(cuisine);
-                              }
-                            });
-                          },
-                          backgroundColor: const Color(0xFF8B5A2B),
-                          selectedColor: const Color(0xFFB86428),
-                          labelStyle: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 12,
-                          ),
-                          side: BorderSide(color: Colors.white.withOpacity(0.3)),
-                        );
-                      }).toList(),
-                    ),
-                    const SizedBox(height: 20),
-
-                    // Type
-                    const Text(
-                      'Type',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 10,
-                      runSpacing: 10,
-                      children: types.map((type) {
-                        return FilterChip(
-                          label: Text(type),
-                          selected: selectedTypes.contains(type),
-                          onSelected: (selected) {
-                            setState(() {
-                              if (selected) {
-                                selectedTypes.add(type);
-                              } else {
-                                selectedTypes.remove(type);
-                              }
-                            });
-                          },
-                          backgroundColor: const Color(0xFF8B5A2B),
-                          selectedColor: const Color(0xFFB86428),
-                          labelStyle: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 12,
-                          ),
-                          side: BorderSide(color: Colors.white.withOpacity(0.3)),
-                        );
-                      }).toList(),
-                    ),
-                    const SizedBox(height: 20),
-
-                    // Duration & Difficulty
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'Duration',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.white,
-                                ),
-                              ),
-                              const SizedBox(height: 10),
-                              ...durations.map((duration) {
-                                return Row(
-                                  children: [
-                                    Radio<String>(
-                                      value: duration,
-                                      groupValue: selectedDurations.isNotEmpty
-                                          ? selectedDurations.first
-                                          : null,
-                                      onChanged: (value) {
-                                        setState(() {
-                                          selectedDurations.clear();
-                                          if (value != null) {
-                                            selectedDurations.add(value);
-                                          }
-                                        });
-                                      },
-                                      fillColor: MaterialStateProperty.all(
-                                          Colors.white),
-                                    ),
-                                    Text(
-                                      duration,
-                                      style: const TextStyle(
-                                          color: Colors.white, fontSize: 12),
-                                    ),
-                                  ],
-                                );
-                              }).toList(),
-                            ],
-                          ),
-                        ),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'Difficulty',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.white,
-                                ),
-                              ),
-                              const SizedBox(height: 10),
-                              ...difficulties.map((difficulty) {
-                                return Row(
-                                  children: [
-                                    Radio<String>(
-                                      value: difficulty,
-                                      groupValue:
-                                          selectedDifficulties.isNotEmpty
-                                              ? selectedDifficulties.first
-                                              : null,
-                                      onChanged: (value) {
-                                        setState(() {
-                                          selectedDifficulties.clear();
-                                          if (value != null) {
-                                            selectedDifficulties.add(value);
-                                          }
-                                        });
-                                      },
-                                      fillColor: MaterialStateProperty.all(
-                                          Colors.white),
-                                    ),
-                                    Text(
-                                      difficulty,
-                                      style: const TextStyle(
-                                          color: Colors.white, fontSize: 12),
-                                    ),
-                                  ],
-                                );
-                              }).toList(),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-
-                    // Ingredient
-                    const Text(
-                      'Ingredient',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 10,
-                      runSpacing: 10,
-                      children: ingredients.map((ingredient) {
-                        return Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Radio<String>(
-                              value: ingredient,
-                              groupValue: selectedIngredients.isNotEmpty
-                                  ? selectedIngredients.first
-                                  : null,
-                              onChanged: (value) {
-                                setState(() {
-                                  selectedIngredients.clear();
-                                  if (value != null) {
-                                    selectedIngredients.add(value);
-                                  }
-                                });
-                              },
-                              fillColor:
-                                  MaterialStateProperty.all(Colors.white),
-                            ),
-                            Text(
-                              ingredient,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ],
-                        );
-                      }).toList(),
-                    ),
-                    const SizedBox(height: 20),
-
-                    // Buttons
-                    Row(
-                      children: [
-                        Expanded(
-                          child: ElevatedButton(
-                            onPressed: () {
-                              setState(() {
-                                selectedCuisines.clear();
-                                selectedTypes.clear();
-                                selectedDurations.clear();
-                                selectedDifficulties.clear();
-                                selectedIngredients.clear();
-                              });
-                            },
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.white,
-                              foregroundColor: const Color(0xFFB86428),
-                              padding:
-                                  const EdgeInsets.symmetric(vertical: 12),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                            ),
-                            child: const Text('Reset'),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: ElevatedButton(
-                            onPressed: () {
-                              setState(() {
-                                showFilters = false;
-                              });
-                            },
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF1E3A8A),
-                              foregroundColor: Colors.white,
-                              padding:
-                                  const EdgeInsets.symmetric(vertical: 12),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                            ),
-                            child: const Text('Apply'),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-
-            const SizedBox(height: 20),
-
-            // Recipe Grid
             Expanded(
-              child: GridView.builder(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  crossAxisSpacing: 15,
-                  mainAxisSpacing: 15,
-                  childAspectRatio: 0.85,
-                ),
-                itemCount: recipes.length,
-                itemBuilder: (context, index) {
-                  return SearchRecipeCard(recipe: recipes[index]);
+              child: StreamBuilder<QuerySnapshot>(
+                stream: _stream,
+                builder: (context, snapshot) {
+                  if (snapshot.hasError) {
+                    return const Center(child: Text('Could not load recipes.'));
+                  }
+                  if (!snapshot.hasData) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+                  final results = snapshot.data!.docs
+                      .map(Recipe.fromFirestore)
+                      .where(_matches)
+                      .toList();
+
+                  return ValueListenableBuilder<bool>(
+                    valueListenable: AppSettings.gridLayout,
+                    builder: (context, grid, _) {
+                      return CustomScrollView(
+                        slivers: [
+                          if (showFilters)
+                            SliverToBoxAdapter(child: _buildFilters(results.length)),
+                          SliverPadding(
+                            padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+                            sliver: SliverToBoxAdapter(
+                              child: Text(
+                                '${results.length} recipe${results.length == 1 ? '' : 's'}',
+                                style: TextStyle(color: Colors.grey[700]),
+                              ),
+                            ),
+                          ),
+                          if (results.isEmpty)
+                            SliverFillRemaining(
+                              hasScrollBody: false,
+                              child: Center(
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Text('No recipes match these filters.'),
+                                    if (_activeFilters > 0)
+                                      TextButton(
+                                        onPressed: _reset,
+                                        child: const Text('Clear filters'),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            )
+                          else
+                            SliverPadding(
+                              padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                              sliver: SliverGrid(
+                                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: grid ? 2 : 1,
+                                  crossAxisSpacing: 12,
+                                  mainAxisSpacing: 12,
+                                  childAspectRatio: grid ? 0.9 : 2.2,
+                                ),
+                                delegate: SliverChildBuilderDelegate(
+                                  (context, i) => SearchRecipeCard(recipe: results[i]),
+                                  childCount: results.length,
+                                ),
+                              ),
+                            ),
+                        ],
+                      );
+                    },
+                  );
                 },
               ),
             ),
@@ -420,77 +205,150 @@ class _SearchPageState extends State<SearchPage> {
       ),
     );
   }
-}
 
-class SearchRecipe {
-  final String name;
-  final String image;
+  Widget _buildFilters(int count) {
+    Widget title(String t) => Padding(
+          padding: const EdgeInsets.only(top: 14, bottom: 8),
+          child: Text(t,
+              style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF2E2E2E))),
+        );
 
-  SearchRecipe({required this.name, required this.image});
+    Widget chips(List<String> options, bool Function(String) isOn, void Function(String) toggle) {
+      return Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: options.map((o) {
+          final on = isOn(o);
+          return FilterChip(
+            label: Text(o),
+            selected: on,
+            onSelected: (_) => setState(() => toggle(o)),
+            selectedColor: const Color(brandColor),
+            checkmarkColor: Colors.white,
+            backgroundColor: const Color(0xFFF7F1EB),
+            side: BorderSide.none,
+            labelStyle: TextStyle(color: on ? Colors.white : const Color(0xFF5A3A20)),
+          );
+        }).toList(),
+      );
+    }
+
+    void flip(Set<String> s, String v) => s.contains(v) ? s.remove(v) : s.add(v);
+
+    return Container(
+      margin: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Filters',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          title('Cuisine'),
+          chips(cuisines, selectedCuisines.contains, (v) => flip(selectedCuisines, v)),
+          title('Meal type'),
+          chips(types, selectedTypes.contains, (v) => flip(selectedTypes, v)),
+          title('Duration'),
+          chips(durations, (v) => selectedDuration == v,
+              (v) => selectedDuration = selectedDuration == v ? null : v),
+          title('Difficulty'),
+          chips(difficulties, selectedDifficulties.contains,
+              (v) => flip(selectedDifficulties, v)),
+          title('Ingredients'),
+          chips(ingredients, selectedIngredients.contains,
+              (v) => flip(selectedIngredients, v)),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: _activeFilters == 0 ? null : _reset,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(brandColor),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                  ),
+                  child: const Text('Reset'),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: FilledButton(
+                  onPressed: () => setState(() => showFilters = false),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(brandColor),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                  ),
+                  child: Text('Show $count'),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class SearchRecipeCard extends StatelessWidget {
-  final SearchRecipe recipe;
+  final Recipe recipe;
 
   const SearchRecipeCard({Key? key, required this.recipe}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(15),
-        color: Colors.grey[800],
-      ),
-      clipBehavior: Clip.hardEdge,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          // Recipe image
-          Image.asset(
-            recipe.image,
-            fit: BoxFit.cover,
-            errorBuilder: (context, error, stackTrace) {
-              return Container(
-                color: Colors.grey[300],
-                child: const Icon(Icons.image_not_supported,
-                    color: Colors.grey, size: 40),
-              );
-            },
-          ),
-
-          // Overlay
-          Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  Colors.transparent,
-                  Colors.black.withOpacity(0.7),
+    return Material(
+      borderRadius: BorderRadius.circular(14),
+      clipBehavior: Clip.antiAlias,
+      color: Colors.grey[300],
+      child: InkWell(
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => RecipeDetailPage(recipeId: recipe.id)),
+        ),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            RecipeImage(recipe.imageUrl),
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  stops: [0.35, 1.0],
+                  colors: [Colors.transparent, Color(0xD9000000)],
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.end,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    recipe.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                      height: 1.2,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${recipe.duration} min · ${recipe.difficulty}',
+                    style: const TextStyle(fontSize: 12, color: Colors.white70),
+                  ),
                 ],
               ),
             ),
-          ),
-
-          // Text
-          Padding(
-            padding: const EdgeInsets.all(12.0),
-            child: Align(
-              alignment: Alignment.bottomLeft,
-              child: Text(
-                recipe.name,
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                  height: 1.2,
-                ),
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

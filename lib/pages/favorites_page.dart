@@ -1,17 +1,19 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import '../app_settings.dart';
 import '../models/recipe.dart';
+import '../widgets/recipe_image.dart';
 import 'package:shimmer/shimmer.dart';
 import 'recipe_detail_page.dart';
 
 class FavoritesPage extends StatelessWidget {
-  const FavoritesPage({Key? key}) : super(key: key);
+  final VoidCallback? onBrowse;
+  const FavoritesPage({Key? key, this.onBrowse}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFB86428),
+      backgroundColor: const Color(0xFFF5F5F5),
       body: SafeArea(
         child: Column(
           children: [
@@ -25,7 +27,7 @@ class FavoritesPage extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 28,
                       fontWeight: FontWeight.bold,
-                      color: Colors.white,
+                      color: Color(0xFF2E2E2E),
                     ),
                   ),
                 ],
@@ -35,14 +37,6 @@ class FavoritesPage extends StatelessWidget {
             // List
             Expanded(
               child: Container(
-                margin: const EdgeInsets.symmetric(horizontal: 20),
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.only(
-                    topLeft: Radius.circular(20),
-                    topRight: Radius.circular(20),
-                  ),
-                ),
                 child: StreamBuilder<QuerySnapshot>(
                   stream: FirebaseFirestore.instance
                       .collection('recipe')
@@ -98,6 +92,16 @@ class FavoritesPage extends StatelessWidget {
                               textAlign: TextAlign.center,
                               style: TextStyle(fontSize: 16, color: Colors.grey[600]),
                             ),
+                            if (onBrowse != null) ...[
+                              const SizedBox(height: 20),
+                              FilledButton(
+                                onPressed: onBrowse,
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: const Color(brandColor),
+                                ),
+                                child: const Text('Browse recipes'),
+                              ),
+                            ],
                           ],
                         ),
                       );
@@ -108,11 +112,7 @@ class FavoritesPage extends StatelessWidget {
                         .toList();
 
                     return ListView.builder(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 15,
-                        vertical: 20,
-                      ),
-                      itemCount: favoriteRecipes.length,
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
                       itemBuilder: (context, index) {
                         final recipe = favoriteRecipes[index];
                         return Padding(
@@ -236,25 +236,7 @@ class FavoriteRecipeCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             // Image
-            CachedNetworkImage(
-              imageUrl: recipe.imageUrl,
-              width: 70,
-              height: 70,
-              fit: BoxFit.cover,
-              errorWidget: (context, url, error) {
-                // fallback if image not found
-                return Container(
-                  width: 70,
-                  height: 70,
-                  color: Colors.grey[200],
-                  child: const Icon(
-                    Icons.restaurant,
-                    size: 35,
-                    color: Colors.grey,
-                  ),
-                );
-              },
-            ),
+            RecipeImage(recipe.imageUrl, width: 84, height: 84),
             const SizedBox(width: 15),
             // Info
             Expanded(

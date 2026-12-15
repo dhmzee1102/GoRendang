@@ -4,7 +4,7 @@ import 'pages/home_page.dart';
 import 'pages/favorites_page.dart';
 import 'pages/search_page.dart';
 import 'pages/settings_page.dart';
-import 'package:http/http.dart' as http;
+import 'app_settings.dart';
 
 void main() async {
   // Ensure that Flutter bindings are initialized
@@ -34,10 +34,31 @@ class RecipeApp extends StatelessWidget {
       title: 'Recipe App',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        primarySwatch: Colors.orange,
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(brandColor)),
         scaffoldBackgroundColor: const Color(0xFFF5F5F5),
-        fontFamily: 'Poppins',
       ),
+      // Keep a phone-width column on desktop and apply the font size setting.
+      builder: (context, child) {
+        return ValueListenableBuilder<double>(
+          valueListenable: AppSettings.fontSize,
+          builder: (context, size, _) {
+            return ColoredBox(
+              color: const Color(0xFFE9E1D9),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 480),
+                  child: MediaQuery(
+                    data: MediaQuery.of(context).copyWith(
+                      textScaler: TextScaler.linear(size / 16.0),
+                    ),
+                    child: child!,
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
       home: const MainScreen(),
     );
   }
@@ -53,29 +74,34 @@ class MainScreen extends StatefulWidget {
 class _MainScreenState extends State<MainScreen> {
   int _currentIndex = 0;
 
-  final List<Widget> _pages = [
-    const HomePage(),
-    const FavoritesPage(),
-    const SearchPage(),
-    const SettingsPage(),
-  ];
-
   @override
   Widget build(BuildContext context) {
+    final pages = [
+      const HomePage(),
+      FavoritesPage(onBrowse: () => setState(() => _currentIndex = 0)),
+      const SearchPage(),
+      const SettingsPage(),
+    ];
     return Scaffold(
-      body: _pages[_currentIndex],
+      body: IndexedStack(index: _currentIndex, children: pages),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           color: Colors.white,
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.1),
+              color: Colors.black.withValues(alpha: 0.1),
               blurRadius: 10,
               offset: const Offset(0, -2),
             ),
           ],
         ),
-        child: BottomNavigationBar(
+        child: Theme(
+          data: Theme.of(context).copyWith(
+            splashColor: Colors.transparent,
+            highlightColor: Colors.transparent,
+            hoverColor: Colors.transparent,
+          ),
+          child: BottomNavigationBar(
           currentIndex: _currentIndex,
           onTap: (index) {
             setState(() {
@@ -107,6 +133,7 @@ class _MainScreenState extends State<MainScreen> {
               label: 'Settings',
             ),
           ],
+        ),
         ),
       ),
     );
