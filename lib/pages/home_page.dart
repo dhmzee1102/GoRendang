@@ -142,7 +142,7 @@ class _HomePageState extends State<HomePage> {
                             bottomRight: Radius.circular(20),
                           ),
                           child: Image.asset(
-                            'assets/chef.png', // ✅ make sure in images folder
+                            'assets/chef.jpg', // ✅ make sure in images folder
                             height: 150,
                             fit: BoxFit.cover,
                             errorBuilder: (context, error, stackTrace) {
