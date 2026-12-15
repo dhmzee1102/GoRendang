@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import '../theme/dapur_theme.dart';
 
-/// Shows a recipe photo from a URL or a bundled asset, with a neutral placeholder.
+/// Shows a recipe photo from a URL or bundled asset, reserving space cleanly
+/// and providing an accessible semantic label.
 class RecipeImage extends StatelessWidget {
   final String source;
+  final String? semanticLabel;
   final double? width;
   final double? height;
   final BoxFit fit;
@@ -10,6 +13,7 @@ class RecipeImage extends StatelessWidget {
   const RecipeImage(
     this.source, {
     super.key,
+    this.semanticLabel,
     this.width,
     this.height,
     this.fit = BoxFit.cover,
@@ -20,9 +24,9 @@ class RecipeImage extends StatelessWidget {
     Widget placeholder() => Container(
           width: width,
           height: height,
-          color: const Color(0xFFEFE6DD),
+          color: context.subtleBg,
           alignment: Alignment.center,
-          child: const Icon(Icons.restaurant, color: Color(0xFFB86428), size: 32),
+          child: Icon(Icons.restaurant_menu, color: context.accentInk, size: 28),
         );
 
     if (source.isEmpty) return placeholder();
@@ -30,10 +34,10 @@ class RecipeImage extends StatelessWidget {
     if (source.startsWith('http')) {
       return Image.network(
         source,
+        semanticLabel: semanticLabel,
         width: width,
         height: height,
         fit: fit,
-        // Firebase Storage has no CORS headers; fall back to an <img> element on web.
         webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
         loadingBuilder: (context, child, progress) =>
             progress == null ? child : placeholder(),
@@ -43,6 +47,7 @@ class RecipeImage extends StatelessWidget {
 
     return Image.asset(
       source,
+      semanticLabel: semanticLabel,
       width: width,
       height: height,
       fit: fit,

@@ -1,292 +1,236 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import '../app_settings.dart';
 import '../models/recipe.dart';
-import '../widgets/recipe_image.dart';
-import 'package:shimmer/shimmer.dart';
+import '../theme/dapur_theme.dart';
+import '../widgets/editorial_recipe_card.dart';
 import 'recipe_detail_page.dart';
 
-class FavoritesPage extends StatelessWidget {
+class FavoritesPage extends StatefulWidget {
   final VoidCallback? onBrowse;
-  const FavoritesPage({Key? key, this.onBrowse}) : super(key: key);
+
+  const FavoritesPage({super.key, this.onBrowse});
 
   @override
-  Widget build(BuildContext context) {
-    final onSurface = Theme.of(context).colorScheme.onSurface;
-    return Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: [
-            // Header
-            Padding(
-              padding: const EdgeInsets.all(20.0),
-              child: Row(
-                children: [
-                  Text(
-                    'Favorites',
-                    style: TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.bold,
-                      color: onSurface,
-                    ),
-                  ),
-                ],
-              ),
-            ),
+  State<FavoritesPage> createState() => _FavoritesPageState();
+}
 
-            // List
-            Expanded(
-              child: Container(
-                child: StreamBuilder<List<Map<String, dynamic>>>(
-                  stream: Supabase.instance.client
-                      .from('recipes')
-                      .stream(primaryKey: ['id'])
-                      .eq('is_favorite', true),
-                  builder: (context, snapshot) {
-                    if (snapshot.connectionState == ConnectionState.waiting) {
-                      return _buildShimmerEffect();
-                    }
-                    if (snapshot.hasError) {
-                      return Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Icons.error_outline,
-                              size: 80,
-                              color: Colors.red[300],
-                            ),
-                            const SizedBox(height: 20),
-                            const Text(
-                              'Something Went Wrong',
-                              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.black54),
-                            ),
-                            const SizedBox(height: 10),
-                            Text(
-                              'We couldn\'t load your favorites.\nPlease try again later.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(fontSize: 16, color: Colors.grey[600]),
-                            ),
-                          ],
-                        ),
-                      );
-                    }
-                    if (!snapshot.hasData || snapshot.data!.isEmpty) {
-                      return Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Icons.favorite_outline,
-                              size: 80,
-                              color: Colors.grey[300],
-                            ),
-                            const SizedBox(height: 20),
-                            const Text(
-                              'No Favorites Yet',
-                              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.black54),
-                            ),
-                            const SizedBox(height: 10),
-                            Text(
-                              'Tap the heart on any recipe\nto add it to your favorites.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(fontSize: 16, color: Colors.grey[600]),
-                            ),
-                            if (onBrowse != null) ...[
-                              const SizedBox(height: 20),
-                              FilledButton(
-                                onPressed: onBrowse,
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: const Color(brandColor),
-                                ),
-                                child: const Text('Browse recipes'),
-                              ),
-                            ],
-                          ],
-                        ),
-                      );
-                    }
+class _FavoritesPageState extends State<FavoritesPage> {
+  late Stream<List<Map<String, dynamic>>> _stream = _createStream();
 
-                    final favoriteRecipes = snapshot.data!
-                        .map(Recipe.fromMap)
-                        .toList();
+  Stream<List<Map<String, dynamic>>> _createStream() {
+    return Supabase.instance.client
+        .from('recipes')
+        .stream(primaryKey: ['id']).eq('is_favorite', true);
+  }
 
-                    return ListView.builder(
-                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-                      itemBuilder: (context, index) {
-                        final recipe = favoriteRecipes[index];
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 15.0),
-                          child: Dismissible(
-                            key: Key(recipe.id),
-                            direction: DismissDirection.endToStart,
-                            onDismissed: (direction) {
-                              final table = Supabase.instance.client.from('recipes');
-                              table.update({'is_favorite': false}).eq('id', recipe.id);
-
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                      '${recipe.name} removed from favorites.'),
-                                  action: SnackBarAction(
-                                    label: 'UNDO',
-                                    onPressed: () {
-                                      table.update({'is_favorite': true}).eq('id', recipe.id);
-                                    },
-                                  ),
-                                ),
-                              );
-                            },
-                            background: Container(
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 20),
-                              decoration: BoxDecoration(
-                                color: Colors.red[400],
-                                borderRadius: BorderRadius.circular(15),
-                              ),
-                              alignment: Alignment.centerRight,
-                              child: const Icon(Icons.delete_sweep,
-                                  color: Colors.white),
-                            ),
-                            child: FavoriteRecipeCard(recipe: recipe),
-                          ),
-                        );
-                      },
-                    );
-                  },
-                ),
-              ),
-            ),
-            const SizedBox(height: 20),
-          ],
+  Future<void> _removeSaved(BuildContext context, Recipe recipe) async {
+    final table = Supabase.instance.client.from('recipes');
+    await table.update({'is_favorite': false}).eq('id', recipe.id);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Removed ${recipe.name} from saved recipes.'),
+        action: SnackBarAction(
+          label: 'UNDO',
+          onPressed: () {
+            table.update({'is_favorite': true}).eq('id', recipe.id);
+          },
         ),
       ),
     );
   }
 
-  Widget _buildShimmerEffect() {
-    return Shimmer.fromColors(
-      baseColor: Colors.grey[300]!,
-      highlightColor: Colors.grey[100]!,
-      child: ListView.builder(
-        padding: const EdgeInsets.symmetric(
-          horizontal: 15,
-          vertical: 20,
-        ),
-        itemCount: 5, // Number of shimmer items to show
-        itemBuilder: (context, index) {
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 15.0),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Container(width: 70, height: 70, color: Colors.white),
-                const SizedBox(width: 15),
-                Expanded(
+  @override
+  Widget build(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+    final pad = width >= DapurBreakpoints.desktop
+        ? 36.0
+        : (width >= DapurBreakpoints.tablet ? 24.0 : 16.0);
+
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 1180),
+        child: StreamBuilder<List<Map<String, dynamic>>>(
+          stream: _stream,
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              return Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(32),
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Container(width: double.infinity, height: 20, color: Colors.white),
-                      const SizedBox(height: 10),
-                      Container(width: 150, height: 14, color: Colors.white),
+                      Icon(Icons.error_outline_rounded,
+                          size: 42, color: context.accentInk),
+                      const SizedBox(height: 12),
+                      Text(
+                        'Could not load saved recipes',
+                        style: DapurTheme.display(context, size: 20),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Check your connection and try reloading.',
+                        style: TextStyle(color: context.mutedInk),
+                      ),
+                      const SizedBox(height: 16),
+                      FilledButton(
+                        onPressed: () =>
+                            setState(() => _stream = _createStream()),
+                        child: const Text('Reload saved recipes'),
+                      ),
                     ],
                   ),
                 ),
-              ],
-            ),
-          );
-        },
-      ),
-    );
-  }
-}
+              );
+            }
 
-class FavoriteRecipeCard extends StatelessWidget {
-  final Recipe recipe;
-
-  const FavoriteRecipeCard({
-    Key? key,
-    required this.recipe,
-  }) : super(key: key);
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => RecipeDetailPage(recipeId: recipe.id),
-          ),
-        );
-      },
-      child: Card(
-        elevation: 2,
-        margin: EdgeInsets.zero,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(15),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            // Image
-            RecipeImage(recipe.imageUrl, width: 84, height: 84),
-            const SizedBox(width: 15),
-            // Info
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12.0, horizontal: 4.0),
+            if (!snapshot.hasData) {
+              return Center(
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      recipe.name,
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: Theme.of(context).colorScheme.onSurface,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
+                    const CircularProgressIndicator(
+                        color: DapurColors.terracotta),
+                    const SizedBox(height: 14),
+                    Text('Loading saved recipes...',
+                        style: TextStyle(color: context.mutedInk)),
+                  ],
+                ),
+              );
+            }
+
+            final saved = snapshot.data!.map(Recipe.fromMap).toList();
+
+            return CustomScrollView(
+              slivers: [
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(
+                    pad,
+                    width >= DapurBreakpoints.tablet ? 28 : 20,
+                    pad,
+                    16,
+                  ),
+                  sliver: SliverToBoxAdapter(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(
-                          Icons.local_fire_department,
-                          size: 16,
-                          color: Colors.grey,
-                        ),
-                        const SizedBox(width: 4),
                         Text(
-                          '${recipe.calories} Cal',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: Colors.grey,
+                          'Saved Recipes',
+                          style: DapurTheme.display(
+                            context,
+                            size: width >= DapurBreakpoints.tablet ? 30 : 24,
                           ),
                         ),
-                        const SizedBox(width: 15),
-                        const Icon(
-                          Icons.access_time,
-                          size: 16,
-                          color: Colors.grey,
-                        ),
-                        const SizedBox(width: 4),
+                        const SizedBox(height: 4),
                         Text(
-                          '${recipe.duration} Min',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: Colors.grey,
-                          ),
+                          saved.isEmpty
+                              ? 'Bookmark dishes you want to cook this week.'
+                              : '${saved.length} bookmarked dish${saved.length == 1 ? '' : 'es'} ready for the kitchen.',
+                          style:
+                              TextStyle(fontSize: 14, color: context.mutedInk),
                         ),
                       ],
                     ),
-                  ],
+                  ),
                 ),
-              ),
-            ),
-          ],
+                if (saved.isEmpty)
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(32),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 380),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 64,
+                                height: 64,
+                                decoration: BoxDecoration(
+                                  color: context.subtleBg,
+                                  shape: BoxShape.circle,
+                                ),
+                                alignment: Alignment.center,
+                                child: Icon(
+                                  Icons.bookmark_border_rounded,
+                                  size: 30,
+                                  color: context.accentInk,
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                              Text(
+                                'Your recipe box is empty',
+                                textAlign: TextAlign.center,
+                                style: DapurTheme.display(context, size: 22),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                'Tap the bookmark icon on any recipe card to keep your go-to dishes in one place.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  height: 1.45,
+                                  color: context.mutedInk,
+                                ),
+                              ),
+                              if (widget.onBrowse != null) ...[
+                                const SizedBox(height: 20),
+                                FilledButton.icon(
+                                  onPressed: widget.onBrowse,
+                                  icon: const Icon(Icons.menu_book_rounded,
+                                      size: 18),
+                                  label: const Text('Browse Malaysian recipes'),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  SliverPadding(
+                    padding: EdgeInsets.fromLTRB(pad, 4, pad, 32),
+                    sliver: SliverLayoutBuilder(
+                      builder: (context, constraints) {
+                        final cols = constraints.crossAxisExtent >= 880
+                            ? 3
+                            : (constraints.crossAxisExtent >= 540 ? 2 : 1);
+                        return SliverGrid(
+                          gridDelegate:
+                              SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: cols,
+                            mainAxisSpacing: 16,
+                            crossAxisSpacing: 16,
+                            childAspectRatio: cols == 1 ? 1.12 : 0.96,
+                          ),
+                          delegate: SliverChildBuilderDelegate(
+                            (context, i) {
+                              final recipe = saved[i];
+                              return EditorialRecipeCard(
+                                recipe: recipe,
+                                onTap: () => Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) =>
+                                        RecipeDetailPage(recipeId: recipe.id),
+                                  ),
+                                ),
+                                onToggleSave: () =>
+                                    _removeSaved(context, recipe),
+                              );
+                            },
+                            childCount: saved.length,
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+              ],
+            );
+          },
         ),
       ),
     );

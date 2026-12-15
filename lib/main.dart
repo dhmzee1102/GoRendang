@@ -1,143 +1,431 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'app_settings.dart';
-import 'pages/home_page.dart';
 import 'pages/favorites_page.dart';
+import 'pages/home_page.dart';
 import 'pages/search_page.dart';
 import 'pages/settings_page.dart';
+import 'theme/dapur_theme.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  await Supabase.initialize(
-    url: 'https://mfoxuetgpquwxkwqcdcn.supabase.co',
-    publishableKey: 'sb_publishable_Ac9Fqo5m-NujC2CrVFSQHA_X4ILxWdG',
-  );
-  runApp(const RecipeApp());
+  await Future.wait([
+    AppSettings.init(),
+    Supabase.initialize(
+      url: 'https://mfoxuetgpquwxkwqcdcn.supabase.co',
+      publishableKey: 'sb_publishable_Ac9Fqo5m-NujC2CrVFSQHA_X4ILxWdG',
+    ),
+  ]);
+
+  runApp(const GoRendangApp());
 }
 
-class RecipeApp extends StatelessWidget {
-  const RecipeApp({Key? key}) : super(key: key);
+class GoRendangApp extends StatelessWidget {
+  const GoRendangApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<bool>(
       valueListenable: AppSettings.darkMode,
-      builder: (context, isDark, _) => MaterialApp(
-        title: 'GoRendang',
-        debugShowCheckedModeBanner: false,
-        themeMode: isDark ? ThemeMode.dark : ThemeMode.light,
-        theme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(seedColor: const Color(brandColor)),
-          scaffoldBackgroundColor: const Color(0xFFF5F5F5),
-          cardColor: Colors.white,
-        ),
-        darkTheme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(
-            seedColor: const Color(brandColor),
-            brightness: Brightness.dark,
-          ),
-          scaffoldBackgroundColor: const Color(0xFF181512),
-          cardColor: const Color(0xFF24201C),
-        ),
-        // Keep a phone-width column on desktop and apply the font size setting.
-        builder: (context, child) {
-          return ValueListenableBuilder<double>(
-            valueListenable: AppSettings.fontSize,
-            builder: (context, size, _) {
-              return ColoredBox(
-                color: isDark ? const Color(0xFF100E0C) : const Color(0xFFE9E1D9),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 480),
-                    child: MediaQuery(
-                      data: MediaQuery.of(context).copyWith(
-                        textScaler: TextScaler.linear(size / 16.0),
-                      ),
-                      child: child!,
-                    ),
+      builder: (context, isDark, _) {
+        return MaterialApp(
+          title: 'GoRendang | Malaysian Home Recipes',
+          debugShowCheckedModeBanner: false,
+          scrollBehavior: const DapurScrollBehavior(),
+          themeMode: isDark ? ThemeMode.dark : ThemeMode.light,
+          theme: DapurTheme.light(),
+          darkTheme: DapurTheme.dark(),
+          builder: (context, child) {
+            return ValueListenableBuilder<double>(
+              valueListenable: AppSettings.fontSize,
+              builder: (context, size, _) {
+                return MediaQuery(
+                  data: MediaQuery.of(context).copyWith(
+                    textScaler: TextScaler.linear(size / 16.0),
                   ),
-                ),
-              );
-            },
-          );
-        },
-        home: const MainScreen(),
+                  child: child!,
+                );
+              },
+            );
+          },
+          home: const ResponsiveShell(),
+        );
+      },
+    );
+  }
+}
+
+class ResponsiveShell extends StatefulWidget {
+  const ResponsiveShell({super.key});
+
+  @override
+  State<ResponsiveShell> createState() => _ResponsiveShellState();
+}
+
+class _ResponsiveShellState extends State<ResponsiveShell> {
+  int _index = 0;
+
+  void _selectTab(int next) {
+    if (_index != next) {
+      setState(() => _index = next);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+    final isDesktop = width >= DapurBreakpoints.desktop;
+    final isTablet =
+        width >= DapurBreakpoints.tablet && width < DapurBreakpoints.desktop;
+
+    final pages = [
+      HomePage(onOpenSearch: () => _selectTab(1)),
+      const SearchPage(),
+      FavoritesPage(onBrowse: () => _selectTab(0)),
+    ];
+
+    final body = IndexedStack(index: _index, children: pages);
+
+    if (isDesktop) {
+      return Scaffold(
+        body: Row(
+          children: [
+            _DesktopSidebar(
+              selectedIndex: _index,
+              onSelect: _selectTab,
+            ),
+            VerticalDivider(width: 1, thickness: 1, color: context.hairline),
+            Expanded(child: body),
+          ],
+        ),
+      );
+    }
+
+    if (isTablet) {
+      return Scaffold(
+        body: Row(
+          children: [
+            _TabletRail(
+              selectedIndex: _index,
+              onSelect: _selectTab,
+            ),
+            VerticalDivider(width: 1, thickness: 1, color: context.hairline),
+            Expanded(child: body),
+          ],
+        ),
+      );
+    }
+
+    // Mobile (< 640px)
+    return Scaffold(
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(60),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: context.surfaceBg,
+            border: Border(bottom: BorderSide(color: context.hairline)),
+          ),
+          child: SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
+                children: [
+                  Text(
+                    'GoRendang',
+                    style: DapurTheme.display(context, size: 22),
+                  ),
+                  const Spacer(),
+                  const _ThemeToggleButton(),
+                  IconButton(
+                    tooltip: 'Display settings',
+                    onPressed: () => showDapurSettingsSheet(context),
+                    icon: Icon(Icons.tune_rounded, color: context.ink),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+      body: body,
+      bottomNavigationBar: DecoratedBox(
+        decoration: BoxDecoration(
+          color: context.cardBg,
+          border: Border(top: BorderSide(color: context.hairline)),
+        ),
+        child: NavigationBar(
+          height: 66,
+          backgroundColor: context.cardBg,
+          indicatorColor: DapurColors.terracotta.withValues(
+            alpha: context.isDark ? 0.28 : 0.14,
+          ),
+          selectedIndex: _index,
+          onDestinationSelected: _selectTab,
+          destinations: [
+            NavigationDestination(
+              icon: Icon(Icons.menu_book_outlined, color: context.mutedInk),
+              selectedIcon:
+                  Icon(Icons.menu_book_rounded, color: context.accentInk),
+              label: 'Discover',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.search_rounded, color: context.mutedInk),
+              selectedIcon:
+                  Icon(Icons.search_rounded, color: context.accentInk),
+              label: 'Catalog',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.bookmark_border_rounded, color: context.mutedInk),
+              selectedIcon:
+                  Icon(Icons.bookmark_rounded, color: context.accentInk),
+              label: 'Saved',
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
-class MainScreen extends StatefulWidget {
-  const MainScreen({Key? key}) : super(key: key);
-
-  @override
-  State<MainScreen> createState() => _MainScreenState();
-}
-
-class _MainScreenState extends State<MainScreen> {
-  int _currentIndex = 0;
+class _ThemeToggleButton extends StatelessWidget {
+  const _ThemeToggleButton();
 
   @override
   Widget build(BuildContext context) {
-    final pages = [
-      const HomePage(),
-      FavoritesPage(onBrowse: () => setState(() => _currentIndex = 0)),
-      const SearchPage(),
-      const SettingsPage(),
+    return ValueListenableBuilder<bool>(
+      valueListenable: AppSettings.darkMode,
+      builder: (context, isDark, _) => IconButton(
+        tooltip: isDark ? 'Switch to light theme' : 'Switch to dark theme',
+        onPressed: () => AppSettings.darkMode.value = !isDark,
+        icon: Icon(
+          isDark ? Icons.wb_sunny_outlined : Icons.nights_stay_outlined,
+          color: context.ink,
+          size: 21,
+        ),
+      ),
+    );
+  }
+}
+
+class _TabletRail extends StatelessWidget {
+  final int selectedIndex;
+  final ValueChanged<int> onSelect;
+
+  const _TabletRail({
+    required this.selectedIndex,
+    required this.onSelect,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: context.cardBg,
+      child: SafeArea(
+        child: Column(
+          children: [
+            const SizedBox(height: 16),
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: DapurColors.terracotta,
+                borderRadius: BorderRadius.circular(DapurRadii.control),
+              ),
+              alignment: Alignment.center,
+              child: Text(
+                'GR',
+                style: DapurTheme.display(
+                  context,
+                  size: 16,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Expanded(
+              child: NavigationRail(
+                backgroundColor: context.cardBg,
+                selectedIndex: selectedIndex,
+                onDestinationSelected: onSelect,
+                labelType: NavigationRailLabelType.all,
+                indicatorColor: DapurColors.terracotta.withValues(
+                  alpha: context.isDark ? 0.28 : 0.14,
+                ),
+                selectedLabelTextStyle: TextStyle(
+                  color: context.accentInk,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 12,
+                ),
+                unselectedLabelTextStyle: TextStyle(
+                  color: context.mutedInk,
+                  fontWeight: FontWeight.w500,
+                  fontSize: 12,
+                ),
+                destinations: [
+                  NavigationRailDestination(
+                    icon: Icon(Icons.menu_book_outlined, color: context.mutedInk),
+                    selectedIcon:
+                        Icon(Icons.menu_book_rounded, color: context.accentInk),
+                    label: const Text('Discover'),
+                  ),
+                  NavigationRailDestination(
+                    icon: Icon(Icons.search_rounded, color: context.mutedInk),
+                    selectedIcon:
+                        Icon(Icons.search_rounded, color: context.accentInk),
+                    label: const Text('Catalog'),
+                  ),
+                  NavigationRailDestination(
+                    icon: Icon(Icons.bookmark_border_rounded,
+                        color: context.mutedInk),
+                    selectedIcon:
+                        Icon(Icons.bookmark_rounded, color: context.accentInk),
+                    label: const Text('Saved'),
+                  ),
+                ],
+              ),
+            ),
+            const _ThemeToggleButton(),
+            const SizedBox(height: 4),
+            IconButton(
+              tooltip: 'Display settings',
+              onPressed: () => showDapurSettingsSheet(context),
+              icon: Icon(Icons.tune_rounded, color: context.ink),
+            ),
+            const SizedBox(height: 16),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DesktopSidebar extends StatelessWidget {
+  final int selectedIndex;
+  final ValueChanged<int> onSelect;
+
+  const _DesktopSidebar({
+    required this.selectedIndex,
+    required this.onSelect,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final items = const [
+      (Icons.menu_book_outlined, Icons.menu_book_rounded, 'Discover'),
+      (Icons.search_rounded, Icons.search_rounded, 'Recipe Catalog'),
+      (Icons.bookmark_border_rounded, Icons.bookmark_rounded, 'Saved Recipes'),
     ];
-    return Scaffold(
-      body: IndexedStack(index: _currentIndex, children: pages),
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          color: Theme.of(context).cardColor,
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.1),
-              blurRadius: 10,
-              offset: const Offset(0, -2),
-            ),
-          ],
-        ),
-        child: Theme(
-          data: Theme.of(context).copyWith(
-            splashColor: Colors.transparent,
-            highlightColor: Colors.transparent,
-            hoverColor: Colors.transparent,
+
+    return Container(
+      width: 240,
+      color: context.cardBg,
+      child: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'GoRendang',
+                style: DapurTheme.display(context, size: 26),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Malaysian Kitchen Notebook',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  color: context.mutedInk,
+                ),
+              ),
+              const SizedBox(height: 28),
+              for (var i = 0; i < items.length; i++) ...[
+                _SidebarNavButton(
+                  icon: selectedIndex == i ? items[i].$2 : items[i].$1,
+                  label: items[i].$3,
+                  selected: selectedIndex == i,
+                  onTap: () => onSelect(i),
+                ),
+                const SizedBox(height: 6),
+              ],
+              const Spacer(),
+              Divider(color: context.hairline, height: 24),
+              ValueListenableBuilder<bool>(
+                valueListenable: AppSettings.darkMode,
+                builder: (context, isDark, _) => _SidebarNavButton(
+                  icon: isDark
+                      ? Icons.wb_sunny_outlined
+                      : Icons.nights_stay_outlined,
+                  label: isDark ? 'Coconut Light' : 'Kuali Dark',
+                  selected: false,
+                  onTap: () => AppSettings.darkMode.value = !isDark,
+                ),
+              ),
+              const SizedBox(height: 6),
+              _SidebarNavButton(
+                icon: Icons.tune_rounded,
+                label: 'Display Settings',
+                selected: false,
+                onTap: () => showDapurSettingsSheet(context),
+              ),
+            ],
           ),
-          child: BottomNavigationBar(
-          currentIndex: _currentIndex,
-          onTap: (index) {
-            setState(() {
-              _currentIndex = index;
-            });
-          },
-          type: BottomNavigationBarType.fixed,
-          backgroundColor: Theme.of(context).cardColor,
-          selectedItemColor: const Color(0xFFB86428),
-          unselectedItemColor: Colors.grey,
-          selectedFontSize: 12,
-          unselectedFontSize: 12,
-          elevation: 0,
-          items: const [
-            BottomNavigationBarItem(
-              icon: Icon(Icons.home),
-              label: 'Home',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.favorite_border),
-              label: 'Favorites',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.search),
-              label: 'Search',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.settings),
-              label: 'Settings',
-            ),
-          ],
         ),
+      ),
+    );
+  }
+}
+
+class _SidebarNavButton extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _SidebarNavButton({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = selected
+        ? DapurColors.terracotta.withValues(alpha: context.isDark ? 0.25 : 0.12)
+        : Colors.transparent;
+    final fg = selected ? context.accentInk : context.ink;
+
+    return Material(
+      color: bg,
+      borderRadius: BorderRadius.circular(DapurRadii.control),
+      child: InkWell(
+        mouseCursor: SystemMouseCursors.click,
+        borderRadius: BorderRadius.circular(DapurRadii.control),
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 46),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: Row(
+              children: [
+                Icon(icon, size: 20, color: fg),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                      color: fg,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

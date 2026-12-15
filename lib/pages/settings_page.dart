@@ -1,131 +1,213 @@
 import 'package:flutter/material.dart';
 import '../app_settings.dart';
+import '../theme/dapur_theme.dart';
 
-class SettingsPage extends StatelessWidget {
-  const SettingsPage({Key? key}) : super(key: key);
-
-  Widget _section(BuildContext context, IconData icon, String title) {
-    final onSurface = Theme.of(context).colorScheme.onSurface;
-    return Padding(
-      padding: const EdgeInsets.only(top: 8, bottom: 12),
-      child: Row(
-        children: [
-          Icon(icon, color: onSurface, size: 20),
-          const SizedBox(width: 8),
-          Text(title,
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: onSurface)),
-        ],
+/// Opens Display & App Settings as a centered dialog on tablet/desktop
+/// (closable with Escape) or as a bottom sheet on mobile.
+Future<void> showDapurSettingsSheet(BuildContext context) {
+  final width = MediaQuery.sizeOf(context).width;
+  if (width >= DapurBreakpoints.tablet) {
+    return showDialog<void>(
+      context: context,
+      builder: (ctx) => Dialog(
+        insetPadding: const EdgeInsets.all(24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 440),
+          child: const DapurSettingsContent(),
+        ),
       ),
     );
   }
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    builder: (ctx) => const DapurSettingsContent(),
+  );
+}
 
-  Widget _card(BuildContext context, {required Widget child}) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 20),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: child,
-    );
-  }
+class DapurSettingsContent extends StatelessWidget {
+  const DapurSettingsContent({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final onSurface = Theme.of(context).colorScheme.onSurface;
-    return Scaffold(
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(20),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Settings',
-                style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: onSurface)),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Display & Preferences',
+                    style: DapurTheme.display(context, size: 22),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Close settings',
+                  onPressed: () => Navigator.of(context).pop(),
+                  icon: Icon(Icons.close, color: context.ink),
+                ),
+              ],
+            ),
             const SizedBox(height: 16),
 
-            _section(context, Icons.visibility_outlined, 'Appearance & Display'),
-            _card(
-              context,
-              child: Column(
+            // Theme selector
+            Text(
+              'Color theme',
+              style: TextStyle(
+                fontWeight: FontWeight.w600,
+                fontSize: 14,
+                color: context.ink,
+              ),
+            ),
+            const SizedBox(height: 8),
+            ValueListenableBuilder<bool>(
+              valueListenable: AppSettings.darkMode,
+              builder: (context, isDark, _) => SizedBox(
+                width: double.infinity,
+                child: SegmentedButton<bool>(
+                  segments: const [
+                    ButtonSegment(
+                      value: false,
+                      icon: Icon(Icons.wb_sunny_outlined, size: 18),
+                      label: Text('Coconut Light'),
+                    ),
+                    ButtonSegment(
+                      value: true,
+                      icon: Icon(Icons.nights_stay_outlined, size: 18),
+                      label: Text('Kuali Dark'),
+                    ),
+                  ],
+                  selected: {isDark},
+                  onSelectionChanged: (s) => AppSettings.darkMode.value = s.first,
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
+
+            // Text size
+            ValueListenableBuilder<double>(
+              valueListenable: AppSettings.fontSize,
+              builder: (context, size, _) => Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  ValueListenableBuilder<double>(
-                    valueListenable: AppSettings.fontSize,
-                    builder: (context, size, _) => Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Text size (${size.round()})',
-                            style: const TextStyle(fontWeight: FontWeight.w500)),
-                        Row(
-                          children: [
-                            const Text('A', style: TextStyle(fontSize: 12)),
-                            Expanded(
-                              child: Slider(
-                                value: size,
-                                min: 12,
-                                max: 22,
-                                divisions: 5,
-                                activeColor: const Color(brandColor),
-                                label: size.round().toString(),
-                                onChanged: (v) => AppSettings.fontSize.value = v,
-                              ),
-                            ),
-                            const Text('A', style: TextStyle(fontSize: 20)),
-                          ],
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Reading text size (${size.round()} pt)',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 14,
+                          color: context.ink,
                         ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  const Text('Search results layout',
-                      style: TextStyle(fontWeight: FontWeight.w500)),
-                  const SizedBox(height: 8),
-                  ValueListenableBuilder<bool>(
-                    valueListenable: AppSettings.gridLayout,
-                    builder: (context, grid, _) => SegmentedButton<bool>(
-                      segments: const [
-                        ButtonSegment(
-                            value: true, icon: Icon(Icons.grid_view), label: Text('Grid')),
-                        ButtonSegment(
-                            value: false, icon: Icon(Icons.view_list), label: Text('List')),
-                      ],
-                      selected: {grid},
-                      onSelectionChanged: (s) => AppSettings.gridLayout.value = s.first,
-                      style: SegmentedButton.styleFrom(
-                        selectedBackgroundColor: const Color(0xFFF1DFCF),
-                        selectedForegroundColor: const Color(0xFF8B4A1C),
                       ),
-                    ),
+                      if (size.round() != 16)
+                        TextButton(
+                          onPressed: () => AppSettings.fontSize.value = 16.0,
+                          child: const Text('Reset to 16'),
+                        ),
+                    ],
                   ),
-                  const SizedBox(height: 16),
-                  ValueListenableBuilder<bool>(
-                    valueListenable: AppSettings.darkMode,
-                    builder: (context, isDark, _) => SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text('Dark mode'),
-                      value: isDark,
-                      activeThumbColor: const Color(brandColor),
-                      onChanged: (v) => AppSettings.darkMode.value = v,
-                    ),
+                  Row(
+                    children: [
+                      Text('A',
+                          style: TextStyle(fontSize: 13, color: context.mutedInk)),
+                      Expanded(
+                        child: Slider(
+                          value: size,
+                          min: 13,
+                          max: 22,
+                          divisions: 9,
+                          activeColor: DapurColors.terracotta,
+                          label: '${size.round()} pt',
+                          onChanged: (v) => AppSettings.fontSize.value = v,
+                        ),
+                      ),
+                      Text('A',
+                          style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w600,
+                              color: context.ink)),
+                    ],
                   ),
                 ],
               ),
             ),
+            const SizedBox(height: 12),
 
-            _section(context, Icons.help_outline, 'Help & Info'),
-            _card(
-              context,
-              child: ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('About the app'),
-                trailing: const Icon(Icons.chevron_right, color: Color(brandColor)),
-                onTap: () => showAboutDialog(
-                  context: context,
-                  applicationName: 'GoRendang',
-                  applicationVersion: '1.0.0',
-                  applicationLegalese: 'Malaysian home recipes, made simple.',
+            // Search card density
+            Text(
+              'Catalog card view',
+              style: TextStyle(
+                fontWeight: FontWeight.w600,
+                fontSize: 14,
+                color: context.ink,
+              ),
+            ),
+            const SizedBox(height: 8),
+            ValueListenableBuilder<bool>(
+              valueListenable: AppSettings.gridLayout,
+              builder: (context, grid, _) => SizedBox(
+                width: double.infinity,
+                child: SegmentedButton<bool>(
+                  segments: const [
+                    ButtonSegment(
+                      value: true,
+                      icon: Icon(Icons.grid_view_rounded, size: 18),
+                      label: Text('Photo Grid'),
+                    ),
+                    ButtonSegment(
+                      value: false,
+                      icon: Icon(Icons.view_agenda_outlined, size: 18),
+                      label: Text('Compact List'),
+                    ),
+                  ],
+                  selected: {grid},
+                  onSelectionChanged: (s) =>
+                      AppSettings.gridLayout.value = s.first,
                 ),
               ),
+            ),
+            const SizedBox(height: 24),
+            Divider(color: context.hairline, height: 1),
+            const SizedBox(height: 16),
+
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'GoRendang',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14,
+                          color: context.ink,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Malaysian home cooking notebook · v2.0',
+                        style: TextStyle(fontSize: 12, color: context.mutedInk),
+                      ),
+                    ],
+                  ),
+                ),
+                OutlinedButton(
+                  onPressed: () => showLicensePage(
+                    context: context,
+                    applicationName: 'GoRendang',
+                    applicationVersion: '2.0.0',
+                  ),
+                  child: const Text('View licenses'),
+                ),
+              ],
             ),
           ],
         ),
