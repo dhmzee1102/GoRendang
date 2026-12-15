@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import '../app_settings.dart';
 import '../models/recipe.dart';
+import '../recipe_store.dart';
 import '../theme/dapur_theme.dart';
 import '../widgets/editorial_recipe_card.dart';
 import 'recipe_detail_page.dart';
@@ -37,10 +37,12 @@ class _SearchPageState extends State<SearchPage> {
     'Sardine',
   ];
 
-  late Stream<List<Map<String, dynamic>>> _stream = _createStream();
+  final _store = RecipeStore.instance;
 
-  Stream<List<Map<String, dynamic>>> _createStream() {
-    return Supabase.instance.client.from('recipes').stream(primaryKey: ['id']);
+  @override
+  void initState() {
+    super.initState();
+    _store.ensureStarted();
   }
 
   @override
@@ -121,12 +123,6 @@ class _SearchPageState extends State<SearchPage> {
       context,
       MaterialPageRoute(builder: (_) => RecipeDetailPage(recipeId: recipe.id)),
     );
-  }
-
-  Future<void> _toggleSave(Recipe recipe) async {
-    await Supabase.instance.client
-        .from('recipes')
-        .update({'is_favorite': !recipe.isFavorite}).eq('id', recipe.id);
   }
 
   @override
@@ -213,10 +209,10 @@ class _SearchPageState extends State<SearchPage> {
               ),
             ),
             Expanded(
-              child: StreamBuilder<List<Map<String, dynamic>>>(
-                stream: _stream,
-                builder: (context, snapshot) {
-                  if (snapshot.hasError) {
+              child: ListenableBuilder(
+                listenable: _store,
+                builder: (context, _) {
+                  if (_store.error != null && _store.recipes.isEmpty) {
                     return Center(
                       child: Padding(
                         padding: const EdgeInsets.all(24),
@@ -234,8 +230,7 @@ class _SearchPageState extends State<SearchPage> {
                             ),
                             const SizedBox(height: 14),
                             FilledButton(
-                              onPressed: () =>
-                                  setState(() => _stream = _createStream()),
+                              onPressed: _store.reload,
                               child: const Text('Reload catalog'),
                             ),
                           ],
@@ -243,7 +238,7 @@ class _SearchPageState extends State<SearchPage> {
                       ),
                     );
                   }
-                  if (!snapshot.hasData) {
+                  if (_store.isLoading && _store.recipes.isEmpty) {
                     return Center(
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
@@ -258,10 +253,7 @@ class _SearchPageState extends State<SearchPage> {
                     );
                   }
 
-                  final results = snapshot.data!
-                      .map(Recipe.fromMap)
-                      .where(_matches)
-                      .toList();
+                  final results = _store.recipes.where(_matches).toList();
 
                   return ValueListenableBuilder<bool>(
                     valueListenable: AppSettings.gridLayout,
@@ -358,7 +350,7 @@ class _SearchPageState extends State<SearchPage> {
                                           compact: true,
                                           onTap: () => _openRecipe(results[i]),
                                           onToggleSave: () =>
-                                              _toggleSave(results[i]),
+                                              _store.toggleSaved(results[i]),
                                         ),
                                         childCount: results.length,
                                       ),
@@ -384,7 +376,7 @@ class _SearchPageState extends State<SearchPage> {
                                         recipe: results[i],
                                         onTap: () => _openRecipe(results[i]),
                                         onToggleSave: () =>
-                                            _toggleSave(results[i]),
+                                            _store.toggleSaved(results[i]),
                                       ),
                                       childCount: results.length,
                                     ),

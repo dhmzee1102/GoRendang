@@ -327,9 +327,14 @@ class _DesktopSidebar extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'GoRendang',
-                style: DapurTheme.display(context, size: 26),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'GoRendang',
+                  maxLines: 1,
+                  style: DapurTheme.display(context, size: 26),
+                ),
               ),
               const SizedBox(height: 4),
               Text(

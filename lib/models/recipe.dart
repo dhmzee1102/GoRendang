@@ -35,8 +35,20 @@ class Ingredient {
     var rest = quantity.substring(match.end);
     if (scaled > 1) {
       rest = rest.replaceFirstMapped(
-        RegExp(r'\b(box|packet|can|cup|clove|piece|slice|tbsp|tsp)\b', caseSensitive: false),
-        (m) => m.group(1)!.toLowerCase() == 'box' ? '${m.group(1)}es' : '${m.group(1)}s',
+        RegExp(
+          r'\b(box|packet|can|cup|clove|piece|slice|stalk|leaf|tbsp|tsp)\b',
+          caseSensitive: false,
+        ),
+        (m) {
+          final unit = m.group(1)!;
+          final lower = unit.toLowerCase();
+          if (lower == 'box') return '${unit}es';
+          if (lower == 'leaf') {
+            return unit[0] == 'L' ? 'Leaves' : 'leaves';
+          }
+          if (lower == 'tbsp' || lower == 'tsp') return unit;
+          return '${unit}s';
+        },
       );
     }
     return text + rest;

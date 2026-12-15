@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/recipe.dart';
+import '../recipe_store.dart';
 import '../theme/dapur_theme.dart';
 import '../widgets/ingredient_badge.dart';
 import '../widgets/recipe_image.dart';
@@ -17,19 +17,12 @@ class RecipeDetailPage extends StatefulWidget {
 class _RecipeDetailPageState extends State<RecipeDetailPage> {
   int servings = 1;
   final Set<int> _completedSteps = {};
+  final _store = RecipeStore.instance;
 
-  late Stream<List<Map<String, dynamic>>> _stream = _createStream();
-
-  Stream<List<Map<String, dynamic>>> _createStream() {
-    return Supabase.instance.client
-        .from('recipes')
-        .stream(primaryKey: ['id']).eq('id', widget.recipeId);
-  }
-
-  Future<void> _toggleSave(Recipe recipe) async {
-    await Supabase.instance.client
-        .from('recipes')
-        .update({'is_favorite': !recipe.isFavorite}).eq('id', recipe.id);
+  @override
+  void initState() {
+    super.initState();
+    _store.ensureStarted();
   }
 
   void _toggleStep(int index) {
@@ -70,15 +63,15 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                     label: const Text('Back to recipes'),
                   ),
                   const Spacer(),
-                  StreamBuilder<List<Map<String, dynamic>>>(
-                    stream: _stream,
-                    builder: (context, snapshot) {
-                      if (!snapshot.hasData || snapshot.data!.isEmpty) {
+                  ListenableBuilder(
+                    listenable: _store,
+                    builder: (context, _) {
+                      final recipe = _store.byId(widget.recipeId);
+                      if (recipe == null) {
                         return const SizedBox.shrink();
                       }
-                      final recipe = Recipe.fromMap(snapshot.data!.first);
                       return OutlinedButton.icon(
-                        onPressed: () => _toggleSave(recipe),
+                        onPressed: () => _store.toggleSaved(recipe),
                         icon: Icon(
                           recipe.isFavorite
                               ? Icons.bookmark_rounded
@@ -98,18 +91,18 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
           ),
         ),
       ),
-      body: StreamBuilder<List<Map<String, dynamic>>>(
-        stream: _stream,
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
+      body: ListenableBuilder(
+        listenable: _store,
+        builder: (context, _) {
+          if (_store.error != null && _store.recipes.isEmpty) {
             return _detailStatus(
               context,
               title: 'Could not load this recipe',
               detail: 'Check your connection and reload.',
-              onRetry: () => setState(() => _stream = _createStream()),
+              onRetry: _store.reload,
             );
           }
-          if (!snapshot.hasData) {
+          if (_store.isLoading && _store.recipes.isEmpty) {
             return Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -123,15 +116,14 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
               ),
             );
           }
-          if (snapshot.data!.isEmpty) {
+          final recipe = _store.byId(widget.recipeId);
+          if (recipe == null) {
             return _detailStatus(
               context,
               title: 'Recipe not found',
               detail: 'This dish may have been removed from the catalog.',
             );
           }
-
-          final recipe = Recipe.fromMap(snapshot.data!.first);
 
           if (twoPane) {
             return Align(

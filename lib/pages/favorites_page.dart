@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/recipe.dart';
+import '../recipe_store.dart';
 import '../theme/dapur_theme.dart';
 import '../widgets/editorial_recipe_card.dart';
 import 'recipe_detail_page.dart';
@@ -15,17 +15,16 @@ class FavoritesPage extends StatefulWidget {
 }
 
 class _FavoritesPageState extends State<FavoritesPage> {
-  late Stream<List<Map<String, dynamic>>> _stream = _createStream();
+  final _store = RecipeStore.instance;
 
-  Stream<List<Map<String, dynamic>>> _createStream() {
-    return Supabase.instance.client
-        .from('recipes')
-        .stream(primaryKey: ['id']).eq('is_favorite', true);
+  @override
+  void initState() {
+    super.initState();
+    _store.ensureStarted();
   }
 
   Future<void> _removeSaved(BuildContext context, Recipe recipe) async {
-    final table = Supabase.instance.client.from('recipes');
-    await table.update({'is_favorite': false}).eq('id', recipe.id);
+    await _store.setSaved(recipe.id, false);
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -33,7 +32,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
         action: SnackBarAction(
           label: 'UNDO',
           onPressed: () {
-            table.update({'is_favorite': true}).eq('id', recipe.id);
+            _store.setSaved(recipe.id, true);
           },
         ),
       ),
@@ -51,10 +50,10 @@ class _FavoritesPageState extends State<FavoritesPage> {
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 1180),
-        child: StreamBuilder<List<Map<String, dynamic>>>(
-          stream: _stream,
-          builder: (context, snapshot) {
-            if (snapshot.hasError) {
+        child: ListenableBuilder(
+          listenable: _store,
+          builder: (context, _) {
+            if (_store.error != null && _store.recipes.isEmpty) {
               return Center(
                 child: Padding(
                   padding: const EdgeInsets.all(32),
@@ -75,8 +74,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
                       ),
                       const SizedBox(height: 16),
                       FilledButton(
-                        onPressed: () =>
-                            setState(() => _stream = _createStream()),
+                        onPressed: _store.reload,
                         child: const Text('Reload saved recipes'),
                       ),
                     ],
@@ -85,7 +83,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
               );
             }
 
-            if (!snapshot.hasData) {
+            if (_store.isLoading && _store.recipes.isEmpty) {
               return Center(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -100,7 +98,8 @@ class _FavoritesPageState extends State<FavoritesPage> {
               );
             }
 
-            final saved = snapshot.data!.map(Recipe.fromMap).toList();
+            final saved =
+                _store.recipes.where((r) => r.isFavorite).toList();
 
             return CustomScrollView(
               slivers: [
@@ -210,6 +209,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
                             (context, i) {
                               final recipe = saved[i];
                               return EditorialRecipeCard(
+                                key: ValueKey(recipe.id),
                                 recipe: recipe,
                                 onTap: () => Navigator.push(
                                   context,

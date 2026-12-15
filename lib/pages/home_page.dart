@@ -1,8 +1,8 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/recipe.dart';
+import '../recipe_store.dart';
 import '../theme/dapur_theme.dart';
 import '../widgets/editorial_recipe_card.dart';
 import '../widgets/recipe_image.dart';
@@ -19,7 +19,7 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   String selectedCategory = 'All';
-  late Stream<List<Map<String, dynamic>>> _stream = _createStream();
+  final _store = RecipeStore.instance;
 
   final List<String> categories = const [
     'All',
@@ -30,12 +30,10 @@ class _HomePageState extends State<HomePage> {
     'Side Dish',
   ];
 
-  Stream<List<Map<String, dynamic>>> _createStream() {
-    return Supabase.instance.client.from('recipes').stream(primaryKey: ['id']);
-  }
-
-  void _retry() {
-    setState(() => _stream = _createStream());
+  @override
+  void initState() {
+    super.initState();
+    _store.ensureStarted();
   }
 
   void _openRecipe(Recipe recipe) {
@@ -45,12 +43,6 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Future<void> _toggleSave(Recipe recipe) async {
-    await Supabase.instance.client
-        .from('recipes')
-        .update({'is_favorite': !recipe.isFavorite}).eq('id', recipe.id);
-  }
-
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
@@ -58,31 +50,32 @@ class _HomePageState extends State<HomePage> {
         ? 36.0
         : (width >= DapurBreakpoints.tablet ? 24.0 : 16.0);
 
-    return StreamBuilder<List<Map<String, dynamic>>>(
-      stream: _stream,
-      builder: (context, snapshot) {
-        if (snapshot.hasError) {
+    return ListenableBuilder(
+      listenable: _store,
+      builder: (context, _) {
+        if (_store.error != null && _store.recipes.isEmpty) {
           return _StatusPane(
             icon: Icons.wifi_off_rounded,
             title: 'Could not reach the recipe notebook',
             detail: 'Check your internet connection and reload the recipes.',
             actionLabel: 'Reload recipes',
-            onAction: _retry,
+            onAction: _store.reload,
           );
         }
 
-        if (!snapshot.hasData) {
-          return const _LoadingPane(label: 'Loading Malaysian kitchen notebook...');
+        if (_store.isLoading && _store.recipes.isEmpty) {
+          return const _LoadingPane(
+              label: 'Loading Malaysian kitchen notebook...');
         }
 
-        final all = snapshot.data!.map(Recipe.fromMap).toList();
+        final all = _store.recipes;
         if (all.isEmpty) {
           return _StatusPane(
             icon: Icons.menu_book_outlined,
             title: 'No recipes in the notebook yet',
             detail: 'Add recipes to Supabase to populate your kitchen catalog.',
             actionLabel: 'Check again',
-            onAction: _retry,
+            onAction: _store.reload,
           );
         }
 
@@ -132,7 +125,7 @@ class _HomePageState extends State<HomePage> {
                     child: _SpotlightHeroCard(
                       recipe: spotlight,
                       onRead: () => _openRecipe(spotlight),
-                      onToggleSave: () => _toggleSave(spotlight),
+                      onToggleSave: () => _store.toggleSaved(spotlight),
                     ),
                   ),
                 ),
@@ -194,7 +187,8 @@ class _HomePageState extends State<HomePage> {
                               recipe: quickDishes[i],
                               compact: true,
                               onTap: () => _openRecipe(quickDishes[i]),
-                              onToggleSave: () => _toggleSave(quickDishes[i]),
+                              onToggleSave: () =>
+                                  _store.toggleSaved(quickDishes[i]),
                             ),
                             childCount: quickDishes.length,
                           ),
@@ -292,7 +286,8 @@ class _HomePageState extends State<HomePage> {
                             (context, i) => EditorialRecipeCard(
                               recipe: filtered[i],
                               onTap: () => _openRecipe(filtered[i]),
-                              onToggleSave: () => _toggleSave(filtered[i]),
+                              onToggleSave: () =>
+                                  _store.toggleSaved(filtered[i]),
                             ),
                             childCount: filtered.length,
                           ),
