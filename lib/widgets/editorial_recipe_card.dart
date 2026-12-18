@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../l10n/app_strings.dart';
+import '../l10n/recipe_translations.dart';
 import '../models/recipe.dart';
 import '../theme/dapur_theme.dart';
 import 'recipe_image.dart';
@@ -52,7 +54,7 @@ class EditorialRecipeCard extends StatelessWidget {
                 children: [
                   RecipeImage(
                     recipe.imageUrl,
-                    semanticLabel: 'Photo of ${recipe.name}',
+                    semanticLabel: context.tr('photoOf', {'name': context.recipeName(recipe)}),
                   ),
                   if (isQuick)
                     Positioned(
@@ -71,7 +73,7 @@ class EditorialRecipeCard extends StatelessWidget {
                           ),
                         ),
                         child: Text(
-                          '${recipe.duration} min',
+                          context.tr('minutes', {'n': recipe.duration}),
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
@@ -85,7 +87,7 @@ class EditorialRecipeCard extends StatelessWidget {
                     top: 8,
                     child: _BookmarkButton(
                       isSaved: recipe.isFavorite,
-                      recipeName: recipe.name,
+                      recipeName: context.recipeName(recipe),
                       onTap: onToggleSave,
                       elevated: true,
                     ),
@@ -102,10 +104,7 @@ class EditorialRecipeCard extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.only(bottom: 4),
                       child: Text(
-                        [
-                          if (recipe.cuisine.isNotEmpty) recipe.cuisine,
-                          if (recipe.category.isNotEmpty) recipe.category,
-                        ].join(' · '),
+                        context.cuisineAndCategory(recipe),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -116,7 +115,7 @@ class EditorialRecipeCard extends StatelessWidget {
                       ),
                     ),
                   Text(
-                    recipe.name,
+                    context.recipeName(recipe),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: DapurTheme.display(
@@ -133,7 +132,7 @@ class EditorialRecipeCard extends StatelessWidget {
                           size: 15, color: context.mutedInk),
                       const SizedBox(width: 4),
                       Text(
-                        '${recipe.duration} min',
+                        context.tr('minutes', {'n': recipe.duration}),
                         style: TextStyle(fontSize: 12.5, color: context.mutedInk),
                       ),
                       const SizedBox(width: 12),
@@ -142,7 +141,7 @@ class EditorialRecipeCard extends StatelessWidget {
                       const SizedBox(width: 3),
                       Expanded(
                         child: Text(
-                          '${recipe.calories} kcal${recipe.difficulty.isNotEmpty ? ' · ${recipe.difficulty}' : ''}',
+                          context.caloriesAndDifficulty(recipe),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style:
@@ -192,7 +191,7 @@ class _CompactRowCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(DapurRadii.control),
                 child: RecipeImage(
                   recipe.imageUrl,
-                  semanticLabel: 'Photo of ${recipe.name}',
+                  semanticLabel: context.tr('photoOf', {'name': context.recipeName(recipe)}),
                   width: 88,
                   height: 88,
                 ),
@@ -205,10 +204,7 @@ class _CompactRowCard extends StatelessWidget {
                   children: [
                     if (recipe.cuisine.isNotEmpty || recipe.category.isNotEmpty)
                       Text(
-                        [
-                          if (recipe.cuisine.isNotEmpty) recipe.cuisine,
-                          if (recipe.category.isNotEmpty) recipe.category,
-                        ].join(' · '),
+                        context.cuisineAndCategory(recipe),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -219,7 +215,7 @@ class _CompactRowCard extends StatelessWidget {
                       ),
                     const SizedBox(height: 2),
                     Text(
-                      recipe.name,
+                      context.recipeName(recipe),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: DapurTheme.display(
@@ -231,7 +227,7 @@ class _CompactRowCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      '${recipe.duration} min · ${recipe.calories} kcal${recipe.difficulty.isNotEmpty ? ' · ${recipe.difficulty}' : ''}',
+                      '${context.tr('minutes', {'n': recipe.duration})} · ${context.caloriesAndDifficulty(recipe)}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 12.5, color: context.mutedInk),
@@ -241,7 +237,7 @@ class _CompactRowCard extends StatelessWidget {
               ),
               _BookmarkButton(
                 isSaved: recipe.isFavorite,
-                recipeName: recipe.name,
+                recipeName: context.recipeName(recipe),
                 onTap: onToggleSave,
                 elevated: false,
               ),
@@ -275,8 +271,8 @@ class _BookmarkButton extends StatelessWidget {
       child: IconButton(
         mouseCursor: SystemMouseCursors.click,
         tooltip: isSaved
-            ? 'Remove $recipeName from saved'
-            : 'Save $recipeName',
+            ? context.tr('removeTip', {'name': recipeName})
+            : context.tr('saveTip', {'name': recipeName}),
         onPressed: onTap,
         icon: Icon(
           isSaved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,

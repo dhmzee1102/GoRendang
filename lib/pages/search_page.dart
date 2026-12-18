@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../app_settings.dart';
+import '../l10n/app_strings.dart';
+import '../l10n/recipe_translations.dart';
 import '../models/recipe.dart';
 import '../recipe_store.dart';
 import '../theme/dapur_theme.dart';
@@ -58,12 +60,16 @@ class _SearchPageState extends State<SearchPage> {
       selectedDifficulties.length +
       selectedIngredients.length;
 
-  bool _matches(Recipe r) {
+  bool _matches(Recipe r, String lang) {
     if (query.isNotEmpty) {
       final hay =
           '${r.name} ${r.cuisine} ${r.category} ${r.ingredients.map((i) => i.name).join(' ')}'
               .toLowerCase();
-      if (!hay.contains(query)) return false;
+      // Translated text is only built when the English text does not match.
+      if (!hay.contains(query) &&
+          !LocalizedRecipe(lang, r).searchText.toLowerCase().contains(query)) {
+        return false;
+      }
     }
     if (selectedCuisines.isNotEmpty && !selectedCuisines.contains(r.cuisine)) {
       return false;
@@ -150,7 +156,7 @@ class _SearchPageState extends State<SearchPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Recipe Catalog',
+                    context.tr('navRecipeCatalog'),
                     style: DapurTheme.display(
                       context,
                       size: width >= DapurBreakpoints.tablet ? 30 : 24,
@@ -165,14 +171,14 @@ class _SearchPageState extends State<SearchPage> {
                           onChanged: (v) =>
                               setState(() => query = v.trim().toLowerCase()),
                           decoration: InputDecoration(
-                            labelText: 'Search by dish or ingredient',
-                            hintText: 'Try Rendang, Telur, Sardin, Pasta...',
+                            labelText: context.tr('searchLabel'),
+                            hintText: context.tr('searchHint'),
                             prefixIcon: Icon(Icons.search_rounded,
                                 color: context.mutedInk),
                             suffixIcon: query.isEmpty
                                 ? null
                                 : IconButton(
-                                    tooltip: 'Clear search text',
+                                    tooltip: context.tr('clearSearch'),
                                     onPressed: () {
                                       _searchController.clear();
                                       setState(() => query = '');
@@ -200,7 +206,7 @@ class _SearchPageState extends State<SearchPage> {
                           onPressed: () =>
                               setState(() => showFilters = !showFilters),
                           icon: const Icon(Icons.filter_list_rounded, size: 19),
-                          label: Text(width >= 480 ? 'Filters' : 'Filter'),
+                          label: Text(context.tr(width >= 480 ? 'filtersBtn' : 'filterBtn')),
                         ),
                       ),
                     ],
@@ -220,18 +226,18 @@ class _SearchPageState extends State<SearchPage> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(
-                              'Could not load catalog',
+                              context.tr('couldNotLoadCatalog'),
                               style: DapurTheme.display(context, size: 20),
                             ),
                             const SizedBox(height: 8),
                             Text(
-                              'Check your connection and reload.',
+                              context.tr('checkConn'),
                               style: TextStyle(color: context.mutedInk),
                             ),
                             const SizedBox(height: 14),
                             FilledButton(
                               onPressed: _store.reload,
-                              child: const Text('Reload catalog'),
+                              child: Text(context.tr('reloadCatalog')),
                             ),
                           ],
                         ),
@@ -246,14 +252,16 @@ class _SearchPageState extends State<SearchPage> {
                           const CircularProgressIndicator(
                               color: DapurColors.terracotta),
                           const SizedBox(height: 12),
-                          Text('Loading recipe catalog...',
+                          Text(context.tr('loadingCatalog'),
                               style: TextStyle(color: context.mutedInk)),
                         ],
                       ),
                     );
                   }
 
-                  final results = _store.recipes.where(_matches).toList();
+                  final lang = AppLangScope.of(context);
+                  final results =
+                      _store.recipes.where((r) => _matches(r, lang)).toList();
 
                   return ValueListenableBuilder<bool>(
                     valueListenable: AppSettings.gridLayout,
@@ -273,7 +281,7 @@ class _SearchPageState extends State<SearchPage> {
                               child: Row(
                                 children: [
                                   Text(
-                                    '${results.length} matching recipe${results.length == 1 ? '' : 's'}',
+                                    context.trn('matching', results.length),
                                     style: TextStyle(
                                       fontSize: 13.5,
                                       fontWeight: FontWeight.w600,
@@ -284,7 +292,7 @@ class _SearchPageState extends State<SearchPage> {
                                     const SizedBox(width: 10),
                                     TextButton(
                                       onPressed: _resetAll,
-                                      child: const Text('Clear all filters'),
+                                      child: Text(context.tr('clearAllFilters')),
                                     ),
                                   ],
                                 ],
@@ -304,14 +312,14 @@ class _SearchPageState extends State<SearchPage> {
                                           size: 40, color: context.accentInk),
                                       const SizedBox(height: 12),
                                       Text(
-                                        'No recipes match your current filters',
+                                        context.tr('noMatchTitle'),
                                         textAlign: TextAlign.center,
                                         style: DapurTheme.display(context,
                                             size: 20),
                                       ),
                                       const SizedBox(height: 8),
                                       Text(
-                                        'Try removing a filter or searching by a base ingredient like Ayam or Telur.',
+                                        context.tr('noMatchDetail'),
                                         textAlign: TextAlign.center,
                                         style:
                                             TextStyle(color: context.mutedInk),
@@ -319,7 +327,7 @@ class _SearchPageState extends State<SearchPage> {
                                       const SizedBox(height: 16),
                                       FilledButton(
                                         onPressed: _resetAll,
-                                        child: const Text('Reset search & filters'),
+                                        child: Text(context.tr('resetSearch')),
                                       ),
                                     ],
                                   ),
@@ -421,7 +429,7 @@ class _SearchPageState extends State<SearchPage> {
         children: options.map((opt) {
           final on = isSelected(opt);
           return FilterChip(
-            label: Text(opt),
+            label: Text(context.trv(opt)),
             selected: on,
             mouseCursor: SystemMouseCursors.click,
             onSelected: (_) => setState(() => onToggle(opt)),
@@ -461,30 +469,30 @@ class _SearchPageState extends State<SearchPage> {
             children: [
               Expanded(
                 child: Text(
-                  'Refine Recipes',
+                  context.tr('refine'),
                   style: DapurTheme.display(context, size: 19),
                 ),
               ),
               IconButton(
-                tooltip: 'Collapse filter panel',
+                tooltip: context.tr('collapseFilters'),
                 onPressed: () => setState(() => showFilters = false),
                 icon: Icon(Icons.keyboard_arrow_up_rounded, color: context.ink),
               ),
             ],
           ),
-          label('Cuisine'),
+          label(context.tr('fCuisine')),
           chipGroup(cuisines, selectedCuisines.contains,
               (v) => flip(selectedCuisines, v)),
-          label('Meal time'),
+          label(context.tr('fMeal')),
           chipGroup(
               types, selectedTypes.contains, (v) => flip(selectedTypes, v)),
-          label('Prep & cook duration'),
+          label(context.tr('fDuration')),
           chipGroup(durations, (v) => selectedDuration == v,
               (v) => selectedDuration = selectedDuration == v ? null : v),
-          label('Difficulty'),
+          label(context.tr('fDifficulty')),
           chipGroup(difficulties, selectedDifficulties.contains,
               (v) => flip(selectedDifficulties, v)),
-          label('Base ingredient (English & Malay)'),
+          label(context.tr('fIngredient')),
           chipGroup(ingredients, selectedIngredients.contains,
               (v) => flip(selectedIngredients, v)),
           const SizedBox(height: 18),
@@ -494,12 +502,12 @@ class _SearchPageState extends State<SearchPage> {
             children: [
               OutlinedButton(
                 onPressed: _activeFilters == 0 ? null : _resetAll,
-                child: const Text('Reset filters'),
+                child: Text(context.tr('resetFilters')),
               ),
               FilledButton(
                 onPressed: () => setState(() => showFilters = false),
                 child: Text(
-                  'Show $count recipe${count == 1 ? '' : 's'}',
+                  context.trn('showN', count),
                 ),
               ),
             ],

@@ -1,6 +1,8 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import '../l10n/app_strings.dart';
+import '../l10n/recipe_translations.dart';
 import '../models/recipe.dart';
 import '../recipe_store.dart';
 import '../theme/dapur_theme.dart';
@@ -56,25 +58,25 @@ class _HomePageState extends State<HomePage> {
         if (_store.error != null && _store.recipes.isEmpty) {
           return _StatusPane(
             icon: Icons.wifi_off_rounded,
-            title: 'Could not reach the recipe notebook',
-            detail: 'Check your internet connection and reload the recipes.',
-            actionLabel: 'Reload recipes',
+            title: context.tr('errNotebookTitle'),
+            detail: context.tr('errNotebookDetail'),
+            actionLabel: context.tr('reloadRecipes'),
             onAction: _store.reload,
           );
         }
 
         if (_store.isLoading && _store.recipes.isEmpty) {
-          return const _LoadingPane(
-              label: 'Loading Malaysian kitchen notebook...');
+          return _LoadingPane(
+              label: context.tr('loadingNotebook'));
         }
 
         final all = _store.recipes;
         if (all.isEmpty) {
           return _StatusPane(
             icon: Icons.menu_book_outlined,
-            title: 'No recipes in the notebook yet',
-            detail: 'Add recipes to Supabase to populate your kitchen catalog.',
-            actionLabel: 'Check again',
+            title: context.tr('emptyTitle'),
+            detail: context.tr('emptyDetail'),
+            actionLabel: context.tr('checkAgain'),
             onAction: _store.reload,
           );
         }
@@ -143,12 +145,12 @@ class _HomePageState extends State<HomePage> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Ready in 20 Minutes',
+                                  context.tr('quickTitle'),
                                   style: DapurTheme.display(context, size: 22),
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  'Fast weeknight dishes when the kuali is already hot.',
+                                  context.tr('quickSub'),
                                   style: TextStyle(
                                     fontSize: 13.5,
                                     color: context.mutedInk,
@@ -160,7 +162,7 @@ class _HomePageState extends State<HomePage> {
                           if (widget.onOpenSearch != null)
                             TextButton(
                               onPressed: widget.onOpenSearch,
-                              child: const Text('Filter by time'),
+                              child: Text(context.tr('filterByTime')),
                             ),
                         ],
                       ),
@@ -208,8 +210,11 @@ class _HomePageState extends State<HomePage> {
                       children: [
                         Text(
                           selectedCategory == 'All'
-                              ? 'From the Dapur (${filtered.length})'
-                              : '$selectedCategory Dishes (${filtered.length})',
+                              ? context.tr('fromDapur', {'n': filtered.length})
+                              : context.tr('catDishes', {
+                              'cat': context.trv(selectedCategory),
+                              'n': filtered.length,
+                            }),
                           style: DapurTheme.display(context, size: 22),
                         ),
                         const SizedBox(height: 12),
@@ -219,7 +224,7 @@ class _HomePageState extends State<HomePage> {
                           children: categories.map((category) {
                             final selected = category == selectedCategory;
                             return ChoiceChip(
-                              label: Text(category),
+                              label: Text(context.trv(category)),
                               selected: selected,
                               showCheckmark: false,
                               mouseCursor: SystemMouseCursors.click,
@@ -257,9 +262,9 @@ class _HomePageState extends State<HomePage> {
                     sliver: SliverToBoxAdapter(
                       child: _StatusPane(
                         icon: Icons.filter_alt_off_outlined,
-                        title: 'No $selectedCategory dishes yet',
-                        detail: 'Switch back to All to browse the full catalog.',
-                        actionLabel: 'Show all recipes',
+                        title: context.tr('noCatTitle', {'cat': context.trv(selectedCategory)}),
+                        detail: context.tr('noCatDetail'),
+                        actionLabel: context.tr('showAllRecipes'),
                         onAction: () =>
                             setState(() => selectedCategory = 'All'),
                       ),
@@ -327,12 +332,12 @@ class _EditorialIntroHeader extends StatelessWidget {
           OutlinedButton.icon(
             onPressed: onOpenCatalog,
             icon: const Icon(Icons.search_rounded, size: 18),
-            label: Text('Search $totalRecipes recipes'),
+            label: Text(context.tr('searchN', {'n': totalRecipes})),
           ),
         FilledButton.icon(
           onPressed: onPickRandom,
           icon: const Icon(Icons.shuffle_rounded, size: 18),
-          label: const Text('Pick a random dish'),
+          label: Text(context.tr('pickRandom')),
         ),
       ],
     );
@@ -342,23 +347,30 @@ class _EditorialIntroHeader extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           Expanded(
+            flex: 3,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'What is simmering today?',
+                  context.tr('introTitle'),
                   style: DapurTheme.display(context, size: 32),
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Everyday Malaysian lauk, street staples, and quick comfort meals.',
+                  context.tr('introSub'),
                   style: TextStyle(fontSize: 15, color: context.mutedInk),
                 ),
               ],
             ),
           ),
           const SizedBox(width: 16),
-          actions,
+          Flexible(
+            flex: 2,
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: actions,
+            ),
+          ),
         ],
       );
     }
@@ -367,12 +379,12 @@ class _EditorialIntroHeader extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'What is simmering today?',
+          context.tr('introTitle'),
           style: DapurTheme.display(context, size: 26),
         ),
         const SizedBox(height: 6),
         Text(
-          'Everyday Malaysian lauk, street staples, and quick comfort meals.',
+          context.tr('introSub'),
           style: TextStyle(fontSize: 14, color: context.mutedInk),
         ),
         const SizedBox(height: 14),
@@ -410,7 +422,10 @@ class _SpotlightHeroCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(DapurRadii.tag),
             ),
             child: Text(
-              'Kitchen Classic · ${recipe.cuisine.isNotEmpty ? recipe.cuisine : 'Malaysian'}',
+              context.tr('kitchenClassic', {
+                'cuisine': context.trv(
+                    recipe.cuisine.isNotEmpty ? recipe.cuisine : 'Malaysian'),
+              }),
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
@@ -420,12 +435,16 @@ class _SpotlightHeroCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            recipe.name,
+            context.recipeName(recipe),
             style: DapurTheme.display(context, size: wide ? 28 : 23),
           ),
           const SizedBox(height: 10),
           Text(
-            '${recipe.ingredients.length} ingredients · ${recipe.steps.length} guided steps · ${recipe.duration} min prep & cook',
+            context.tr('spotlightMeta', {
+              'i': recipe.ingredients.length,
+              's': recipe.steps.length,
+              'm': recipe.duration,
+            }),
             style: TextStyle(
               fontSize: 14,
               height: 1.45,
@@ -439,7 +458,7 @@ class _SpotlightHeroCard extends StatelessWidget {
             children: [
               FilledButton(
                 onPressed: onRead,
-                child: const Text('Read full recipe'),
+                child: Text(context.tr('readFull')),
               ),
               OutlinedButton.icon(
                 onPressed: onToggleSave,
@@ -449,7 +468,7 @@ class _SpotlightHeroCard extends StatelessWidget {
                       : Icons.bookmark_border_rounded,
                   size: 18,
                 ),
-                label: Text(recipe.isFavorite ? 'Saved' : 'Save recipe'),
+                label: Text(context.tr(recipe.isFavorite ? 'saved' : 'saveRecipe')),
               ),
             ],
           ),
@@ -475,7 +494,7 @@ class _SpotlightHeroCard extends StatelessWidget {
                       constraints: const BoxConstraints(minHeight: 260),
                       child: RecipeImage(
                         recipe.imageUrl,
-                        semanticLabel: 'Featured photo of ${recipe.name}',
+                        semanticLabel: context.tr('featuredPhoto', {'name': context.recipeName(recipe)}),
                       ),
                     ),
                   ),
@@ -490,7 +509,7 @@ class _SpotlightHeroCard extends StatelessWidget {
                   aspectRatio: 16 / 10,
                   child: RecipeImage(
                     recipe.imageUrl,
-                    semanticLabel: 'Featured photo of ${recipe.name}',
+                    semanticLabel: context.tr('featuredPhoto', {'name': context.recipeName(recipe)}),
                   ),
                 ),
                 details,
