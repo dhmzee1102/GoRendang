@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'app_settings.dart';
+import 'l10n/app_strings.dart';
+import 'l10n/languages.dart';
+import 'l10n/translation_store.dart';
 import 'pages/favorites_page.dart';
 import 'pages/home_page.dart';
 import 'pages/search_page.dart';
@@ -18,6 +22,9 @@ void main() async {
     ),
   ]);
 
+  // Only English and the saved language are needed to draw the first frame.
+  await TranslationStore.load({kDefaultLanguage, AppSettings.language.value});
+
   runApp(const GoRendangApp());
 }
 
@@ -29,27 +36,44 @@ class GoRendangApp extends StatelessWidget {
     return ValueListenableBuilder<bool>(
       valueListenable: AppSettings.darkMode,
       builder: (context, isDark, _) {
-        return MaterialApp(
-          title: 'GoRendang | Malaysian Home Recipes',
-          debugShowCheckedModeBanner: false,
-          scrollBehavior: const DapurScrollBehavior(),
-          themeMode: isDark ? ThemeMode.dark : ThemeMode.light,
-          theme: DapurTheme.light(),
-          darkTheme: DapurTheme.dark(),
-          builder: (context, child) {
-            return ValueListenableBuilder<double>(
-              valueListenable: AppSettings.fontSize,
-              builder: (context, size, _) {
-                return MediaQuery(
-                  data: MediaQuery.of(context).copyWith(
-                    textScaler: TextScaler.linear(size / 16.0),
+        return ValueListenableBuilder<String>(
+          valueListenable: AppSettings.language,
+          builder: (context, lang, _) {
+            return MaterialApp(
+              title: 'GoRendang | Malaysian Home Recipes',
+              debugShowCheckedModeBanner: false,
+              scrollBehavior: const DapurScrollBehavior(),
+              themeMode: isDark ? ThemeMode.dark : ThemeMode.light,
+              theme: DapurTheme.light(),
+              darkTheme: DapurTheme.dark(),
+              locale: Locale(lang),
+              supportedLocales: [
+                for (final l in kSupportedLanguages) l.locale,
+              ],
+              localizationsDelegates: const [
+                GlobalMaterialLocalizations.delegate,
+                GlobalWidgetsLocalizations.delegate,
+                GlobalCupertinoLocalizations.delegate,
+              ],
+              builder: (context, child) {
+                return AppLangScope(
+                  code: lang,
+                  child: ValueListenableBuilder<double>(
+                    valueListenable: AppSettings.fontSize,
+                    builder: (context, size, _) {
+                      return MediaQuery(
+                        data: MediaQuery.of(context).copyWith(
+                          textScaler: TextScaler.linear(size / 16.0),
+                        ),
+                        child: child!,
+                      );
+                    },
                   ),
-                  child: child!,
                 );
               },
+              home: const ResponsiveShell(),
             );
           },
-          home: const ResponsiveShell(),
         );
       },
     );
@@ -139,7 +163,7 @@ class _ResponsiveShellState extends State<ResponsiveShell> {
                   const Spacer(),
                   const _ThemeToggleButton(),
                   IconButton(
-                    tooltip: 'Display settings',
+                    tooltip: context.tr('tipDisplaySettings'),
                     onPressed: () => showDapurSettingsSheet(context),
                     icon: Icon(Icons.tune_rounded, color: context.ink),
                   ),
@@ -168,19 +192,19 @@ class _ResponsiveShellState extends State<ResponsiveShell> {
               icon: Icon(Icons.menu_book_outlined, color: context.mutedInk),
               selectedIcon:
                   Icon(Icons.menu_book_rounded, color: context.accentInk),
-              label: 'Discover',
+              label: context.tr('navDiscover'),
             ),
             NavigationDestination(
               icon: Icon(Icons.search_rounded, color: context.mutedInk),
               selectedIcon:
                   Icon(Icons.search_rounded, color: context.accentInk),
-              label: 'Catalog',
+              label: context.tr('navCatalog'),
             ),
             NavigationDestination(
               icon: Icon(Icons.bookmark_border_rounded, color: context.mutedInk),
               selectedIcon:
                   Icon(Icons.bookmark_rounded, color: context.accentInk),
-              label: 'Saved',
+              label: context.tr('navSaved'),
             ),
           ],
         ),
@@ -197,7 +221,7 @@ class _ThemeToggleButton extends StatelessWidget {
     return ValueListenableBuilder<bool>(
       valueListenable: AppSettings.darkMode,
       builder: (context, isDark, _) => IconButton(
-        tooltip: isDark ? 'Switch to light theme' : 'Switch to dark theme',
+        tooltip: context.tr(isDark ? 'tipToLight' : 'tipToDark'),
         onPressed: () => AppSettings.darkMode.value = !isDark,
         icon: Icon(
           isDark ? Icons.wb_sunny_outlined : Icons.nights_stay_outlined,
@@ -268,20 +292,20 @@ class _TabletRail extends StatelessWidget {
                     icon: Icon(Icons.menu_book_outlined, color: context.mutedInk),
                     selectedIcon:
                         Icon(Icons.menu_book_rounded, color: context.accentInk),
-                    label: const Text('Discover'),
+                    label: Text(context.tr('navDiscover')),
                   ),
                   NavigationRailDestination(
                     icon: Icon(Icons.search_rounded, color: context.mutedInk),
                     selectedIcon:
                         Icon(Icons.search_rounded, color: context.accentInk),
-                    label: const Text('Catalog'),
+                    label: Text(context.tr('navCatalog')),
                   ),
                   NavigationRailDestination(
                     icon: Icon(Icons.bookmark_border_rounded,
                         color: context.mutedInk),
                     selectedIcon:
                         Icon(Icons.bookmark_rounded, color: context.accentInk),
-                    label: const Text('Saved'),
+                    label: Text(context.tr('navSaved')),
                   ),
                 ],
               ),
@@ -289,7 +313,7 @@ class _TabletRail extends StatelessWidget {
             const _ThemeToggleButton(),
             const SizedBox(height: 4),
             IconButton(
-              tooltip: 'Display settings',
+              tooltip: context.tr('tipDisplaySettings'),
               onPressed: () => showDapurSettingsSheet(context),
               icon: Icon(Icons.tune_rounded, color: context.ink),
             ),
@@ -313,9 +337,9 @@ class _DesktopSidebar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final items = const [
-      (Icons.menu_book_outlined, Icons.menu_book_rounded, 'Discover'),
-      (Icons.search_rounded, Icons.search_rounded, 'Recipe Catalog'),
-      (Icons.bookmark_border_rounded, Icons.bookmark_rounded, 'Saved Recipes'),
+      (Icons.menu_book_outlined, Icons.menu_book_rounded, 'navDiscover'),
+      (Icons.search_rounded, Icons.search_rounded, 'navRecipeCatalog'),
+      (Icons.bookmark_border_rounded, Icons.bookmark_rounded, 'navSavedRecipes'),
     ];
 
     return Container(
@@ -338,7 +362,7 @@ class _DesktopSidebar extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                'Malaysian Kitchen Notebook',
+                context.tr('appTagline'),
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
@@ -349,7 +373,7 @@ class _DesktopSidebar extends StatelessWidget {
               for (var i = 0; i < items.length; i++) ...[
                 _SidebarNavButton(
                   icon: selectedIndex == i ? items[i].$2 : items[i].$1,
-                  label: items[i].$3,
+                  label: context.tr(items[i].$3),
                   selected: selectedIndex == i,
                   onTap: () => onSelect(i),
                 ),
@@ -363,7 +387,7 @@ class _DesktopSidebar extends StatelessWidget {
                   icon: isDark
                       ? Icons.wb_sunny_outlined
                       : Icons.nights_stay_outlined,
-                  label: isDark ? 'Coconut Light' : 'Kuali Dark',
+                  label: context.tr(isDark ? 'themeLight' : 'themeDark'),
                   selected: false,
                   onTap: () => AppSettings.darkMode.value = !isDark,
                 ),
@@ -371,7 +395,7 @@ class _DesktopSidebar extends StatelessWidget {
               const SizedBox(height: 6),
               _SidebarNavButton(
                 icon: Icons.tune_rounded,
-                label: 'Display Settings',
+                label: context.tr('displaySettings'),
                 selected: false,
                 onTap: () => showDapurSettingsSheet(context),
               ),

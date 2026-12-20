@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../l10n/app_strings.dart';
+import '../l10n/recipe_translations.dart';
 import '../models/recipe.dart';
 import '../recipe_store.dart';
 import '../theme/dapur_theme.dart';
@@ -28,9 +30,9 @@ class _FavoritesPageState extends State<FavoritesPage> {
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Removed ${recipe.name} from saved recipes.'),
+        content: Text(context.tr('removedFromSaved', {'name': context.recipeName(recipe)})),
         action: SnackBarAction(
-          label: 'UNDO',
+          label: context.tr('undo'),
           onPressed: () {
             _store.setSaved(recipe.id, true);
           },
@@ -64,18 +66,18 @@ class _FavoritesPageState extends State<FavoritesPage> {
                           size: 42, color: context.accentInk),
                       const SizedBox(height: 12),
                       Text(
-                        'Could not load saved recipes',
+                        context.tr('couldNotLoadSaved'),
                         style: DapurTheme.display(context, size: 20),
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'Check your connection and try reloading.',
+                        context.tr('checkConnReload'),
                         style: TextStyle(color: context.mutedInk),
                       ),
                       const SizedBox(height: 16),
                       FilledButton(
                         onPressed: _store.reload,
-                        child: const Text('Reload saved recipes'),
+                        child: Text(context.tr('reloadSaved')),
                       ),
                     ],
                   ),
@@ -91,7 +93,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
                     const CircularProgressIndicator(
                         color: DapurColors.terracotta),
                     const SizedBox(height: 14),
-                    Text('Loading saved recipes...',
+                    Text(context.tr('loadingSaved'),
                         style: TextStyle(color: context.mutedInk)),
                   ],
                 ),
@@ -115,7 +117,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Saved Recipes',
+                          context.tr('navSavedRecipes'),
                           style: DapurTheme.display(
                             context,
                             size: width >= DapurBreakpoints.tablet ? 30 : 24,
@@ -124,8 +126,8 @@ class _FavoritesPageState extends State<FavoritesPage> {
                         const SizedBox(height: 4),
                         Text(
                           saved.isEmpty
-                              ? 'Bookmark dishes you want to cook this week.'
-                              : '${saved.length} bookmarked dish${saved.length == 1 ? '' : 'es'} ready for the kitchen.',
+                              ? context.tr('savedSubEmpty')
+                              : context.trn('savedSubN', saved.length),
                           style:
                               TextStyle(fontSize: 14, color: context.mutedInk),
                         ),
@@ -160,13 +162,13 @@ class _FavoritesPageState extends State<FavoritesPage> {
                               ),
                               const SizedBox(height: 16),
                               Text(
-                                'Your recipe box is empty',
+                                context.tr('emptyBoxTitle'),
                                 textAlign: TextAlign.center,
                                 style: DapurTheme.display(context, size: 22),
                               ),
                               const SizedBox(height: 8),
                               Text(
-                                'Tap the bookmark icon on any recipe card to keep your go-to dishes in one place.',
+                                context.tr('emptyBoxDetail'),
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   fontSize: 14,
@@ -180,7 +182,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
                                   onPressed: widget.onBrowse,
                                   icon: const Icon(Icons.menu_book_rounded,
                                       size: 18),
-                                  label: const Text('Browse Malaysian recipes'),
+                                  label: Text(context.tr('browseRecipes')),
                                 ),
                               ],
                             ],

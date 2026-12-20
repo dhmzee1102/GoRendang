@@ -17,8 +17,10 @@ class Ingredient {
     );
   }
 
-  /// Scales the leading number in [quantity] (e.g. "300g", "1/2 bird", "1.5 cups").
-  String scaledQuantity(int servings) {
+  /// Scales the leading number in [quantity] (e.g. "300g", "1/2 bird",
+  /// "1.5 cups") for [servings]. Works on any quantity text, including
+  /// translations.
+  static String scaleQuantity(String quantity, int servings) {
     if (servings == 1) return quantity;
     final match = RegExp(r'^\s*(\d+)\s*/\s*(\d+)|^\s*(\d+(?:\.\d+)?)').firstMatch(quantity);
     if (match == null) return '$quantity × $servings';

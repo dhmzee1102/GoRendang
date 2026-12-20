@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../l10n/app_strings.dart';
+import '../l10n/recipe_translations.dart';
 import '../models/recipe.dart';
 import '../recipe_store.dart';
 import '../theme/dapur_theme.dart';
@@ -60,7 +62,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                   TextButton.icon(
                     onPressed: () => Navigator.pop(context),
                     icon: const Icon(Icons.arrow_back_rounded, size: 19),
-                    label: const Text('Back to recipes'),
+                    label: Text(context.tr('backToRecipes')),
                   ),
                   const Spacer(),
                   ListenableBuilder(
@@ -81,7 +83,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                               ? DapurColors.terracotta
                               : context.ink,
                         ),
-                        label: Text(recipe.isFavorite ? 'Saved' : 'Save recipe'),
+                        label: Text(context.tr(recipe.isFavorite ? 'saved' : 'saveRecipe')),
                       );
                     },
                   ),
@@ -97,8 +99,8 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
           if (_store.error != null && _store.recipes.isEmpty) {
             return _detailStatus(
               context,
-              title: 'Could not load this recipe',
-              detail: 'Check your connection and reload.',
+              title: context.tr('couldNotLoadRecipe'),
+              detail: context.tr('checkConn'),
               onRetry: _store.reload,
             );
           }
@@ -110,7 +112,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                   const CircularProgressIndicator(
                       color: DapurColors.terracotta),
                   const SizedBox(height: 12),
-                  Text('Opening recipe...',
+                  Text(context.tr('openingRecipe'),
                       style: TextStyle(color: context.mutedInk)),
                 ],
               ),
@@ -120,8 +122,8 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
           if (recipe == null) {
             return _detailStatus(
               context,
-              title: 'Recipe not found',
-              detail: 'This dish may have been removed from the catalog.',
+              title: context.tr('recipeNotFound'),
+              detail: context.tr('removedDetail'),
             );
           }
 
@@ -236,7 +238,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
               const SizedBox(height: 16),
               FilledButton(
                 onPressed: onRetry,
-                child: const Text('Try again'),
+                child: Text(context.tr('tryAgain')),
               ),
             ],
           ],
@@ -262,7 +264,7 @@ class _HeroPhotoCard extends StatelessWidget {
         aspectRatio: 16 / 10,
         child: RecipeImage(
           recipe.imageUrl,
-          semanticLabel: 'Hero photo of ${recipe.name}',
+          semanticLabel: context.tr('heroPhoto', {'name': context.recipeName(recipe)}),
         ),
       ),
     );
@@ -278,9 +280,9 @@ class _TitleAndMetaBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tags = [
-      if (recipe.cuisine.isNotEmpty) recipe.cuisine,
-      if (recipe.category.isNotEmpty) recipe.category,
-      if (recipe.difficulty.isNotEmpty) recipe.difficulty,
+      if (recipe.cuisine.isNotEmpty) context.trv(recipe.cuisine),
+      if (recipe.category.isNotEmpty) context.trv(recipe.category),
+      if (recipe.difficulty.isNotEmpty) context.trv(recipe.difficulty),
     ];
 
     return Column(
@@ -314,7 +316,7 @@ class _TitleAndMetaBlock extends StatelessWidget {
           const SizedBox(height: 12),
         ],
         Text(
-          recipe.name,
+          context.recipeName(recipe),
           style: DapurTheme.display(context, size: large ? 34 : 26),
         ),
         const SizedBox(height: 14),
@@ -331,16 +333,19 @@ class _TitleAndMetaBlock extends StatelessWidget {
             children: [
               _StatItem(
                 icon: Icons.schedule_rounded,
-                label: '${recipe.duration} min',
+                label: context.tr('minutes', {'n': recipe.duration}),
               ),
               _StatItem(
                 icon: Icons.local_fire_department_outlined,
-                label: '${recipe.calories} kcal',
+                label: context.tr('kcal', {'n': recipe.calories}),
               ),
               if (recipe.reviews > 0)
                 _StatItem(
                   icon: Icons.reviews_outlined,
-                  label: '${recipe.rating}/5 (${recipe.reviews} reviews)',
+                  label: context.tr('ratingReviews', {
+                    'r': recipe.rating,
+                    'n': recipe.reviews,
+                  }),
                 ),
             ],
           ),
@@ -391,6 +396,7 @@ class _IngredientsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final localized = context.localized(recipe);
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
@@ -405,7 +411,7 @@ class _IngredientsSection extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Ingredients (${recipe.ingredients.length})',
+                  context.tr('ingredientsN', {'n': recipe.ingredients.length}),
                   style: DapurTheme.display(context, size: 20),
                 ),
               ),
@@ -419,14 +425,14 @@ class _IngredientsSection extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     IconButton(
-                      tooltip: 'Decrease servings',
+                      tooltip: context.tr('decServ'),
                       onPressed: onDecrement,
                       icon: const Icon(Icons.remove_rounded, size: 18),
                     ),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 6),
                       child: Text(
-                        '$servings serving${servings == 1 ? '' : 's'}',
+                        context.trn('servingsN', servings),
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
@@ -435,7 +441,7 @@ class _IngredientsSection extends StatelessWidget {
                       ),
                     ),
                     IconButton(
-                      tooltip: 'Increase servings',
+                      tooltip: context.tr('incServ'),
                       onPressed: onIncrement,
                       icon: const Icon(Icons.add_rounded, size: 18),
                     ),
@@ -453,7 +459,7 @@ class _IngredientsSection extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    recipe.ingredients[i].name,
+                    localized.ingredientName(i),
                     style: TextStyle(
                       fontSize: 14.5,
                       fontWeight: FontWeight.w600,
@@ -464,7 +470,7 @@ class _IngredientsSection extends StatelessWidget {
                 const SizedBox(width: 10),
                 Flexible(
                   child: Text(
-                    recipe.ingredients[i].scaledQuantity(servings),
+                    localized.ingredientQuantity(i, servings),
                     textAlign: TextAlign.right,
                     style: TextStyle(
                       fontSize: 13.5,
@@ -495,6 +501,7 @@ class _StepsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final localized = context.localized(recipe);
     if (recipe.steps.isEmpty) {
       return Container(
         padding: const EdgeInsets.all(20),
@@ -504,7 +511,7 @@ class _StepsSection extends StatelessWidget {
           border: Border.all(color: context.hairline),
         ),
         child: Text(
-          'No step-by-step instructions recorded for this recipe yet.',
+          context.tr('noSteps'),
           style: TextStyle(color: context.mutedInk),
         ),
       );
@@ -524,12 +531,15 @@ class _StepsSection extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Preparation Steps',
+                  context.tr('prepSteps'),
                   style: DapurTheme.display(context, size: 21),
                 ),
               ),
               Text(
-                '${completedSteps.length}/${recipe.steps.length} done',
+                context.tr('doneCount', {
+                  'a': completedSteps.length,
+                  'b': recipe.steps.length,
+                }),
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
@@ -540,7 +550,7 @@ class _StepsSection extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            'Tap any step as you cook to mark your place.',
+            context.tr('tapStep'),
             style: TextStyle(fontSize: 13, color: context.mutedInk),
           ),
           const SizedBox(height: 16),
@@ -589,7 +599,7 @@ class _StepsSection extends StatelessWidget {
                         const SizedBox(width: 14),
                         Expanded(
                           child: Text(
-                            recipe.steps[i],
+                            localized.step(i),
                             style: TextStyle(
                               fontSize: 15,
                               height: 1.5,
