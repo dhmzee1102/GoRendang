@@ -81,16 +81,37 @@ class RecipeStore extends ChangeNotifier {
 
   /// Calls the Supabase Edge Function `import-recipe` to extract/generate
   /// a structured recipe from a Web, TikTok, or Instagram URL.
+  ///
+  /// Throws [ImportRecipeException] so the UI can show a friendly message.
   Future<Map<String, dynamic>> importRecipeFromUrl(String url) async {
-    final res = await Supabase.instance.client.functions.invoke(
-      'import-recipe',
-      body: {'url': url},
-    );
-    if (res.status != 200) {
-      throw Exception(res.data?['error'] ?? 'Failed to import recipe');
+    try {
+      final res = await Supabase.instance.client.functions
+          .invoke('import-recipe', body: {'url': url})
+          // Longer than the function's own 90s budget, so it normally answers
+          // first; this only stops the spinner hanging if it does not.
+          .timeout(const Duration(seconds: 120));
+      final data = res.data;
+      if (res.status == 200 && data is Map && data['recipe'] is Map) {
+        return Map<String, dynamic>.from(data['recipe'] as Map);
+      }
+      throw ImportRecipeException(busy: isImportBusy(res.status, data));
+    } on FunctionException catch (e) {
+      throw ImportRecipeException(busy: isImportBusy(e.status, e.details));
+    } on TimeoutException {
+      throw const ImportRecipeException(busy: true);
     }
-    final data = res.data as Map<String, dynamic>;
-    return data['recipe'] as Map<String, dynamic>;
+  }
+
+  /// Whether a failed import response means "try again later".
+  ///
+  /// The function sends `code: ai_busy` for that. Without a code (an older
+  /// deployment or the gateway) fall back to the status: 502 used to mean
+  /// Gemini was busy.
+  @visibleForTesting
+  static bool isImportBusy(int status, Object? body) {
+    final code = body is Map ? body['code'] : null;
+    if (code is String) return code == 'ai_busy';
+    return status == 429 || status == 502 || status == 503 || status == 504;
   }
 
   /// Inserts an AI-generated recipe into the Supabase `recipes` table.
@@ -112,4 +133,13 @@ class RecipeStore extends ChangeNotifier {
       'is_favorite': true,
     });
   }
+}
+
+/// The AI import failed. [busy] means a temporary overload: try again later.
+class ImportRecipeException implements Exception {
+  final bool busy;
+  const ImportRecipeException({required this.busy});
+
+  @override
+  String toString() => 'ImportRecipeException(busy: $busy)';
 }

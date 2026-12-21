@@ -128,5 +128,20 @@
   "photoGrid": "Photo Grid",
   "compactList": "Compact List",
   "aboutLine": "Malaysian home cooking notebook · v2.0",
-  "viewLicenses": "View licenses"
+  "viewLicenses": "View licenses",
+  "importTitle": "Import Recipe with AI",
+  "importIntro": "Paste a recipe link from any website, TikTok, or Instagram.",
+  "importHint": "https://www.tiktok.com/... or https://...",
+  "importPaste": "Paste",
+  "importGenerate": "Generate Recipe",
+  "importExtracting": "Extracting Recipe...",
+  "importInvalidLink": "Please enter a valid http/https link.",
+  "importErrBusy": "The AI service is busy right now. Please try again in a minute.",
+  "importErrGeneric": "Could not import this recipe. Please try again.",
+  "importErrSave": "Could not save the recipe. Please try again.",
+  "importSave": "Save to Cooked!",
+  "importSaving": "Saving...",
+  "importSaved": "Saved \"{name}\" to Cooked!",
+  "importIngredients": "Ingredients ({n})",
+  "importUntitled": "Generated Recipe"
 }

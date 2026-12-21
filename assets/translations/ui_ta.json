@@ -124,5 +124,20 @@
   "photoGrid": "புகைப்பட கட்டம்",
   "compactList": "சுருக்கமான பட்டியல்",
   "aboutLine": "மலேசிய வீட்டு சமையல் குறிப்பேடு · v2.0",
-  "viewLicenses": "உரிமங்களைக் காண்"
+  "viewLicenses": "உரிமங்களைக் காண்",
+  "importTitle": "AI மூலம் செய்முறையை இறக்குமதி செய்யுங்கள்",
+  "importIntro": "எந்த இணையதளம், TikTok அல்லது Instagram இலிருந்தும் செய்முறை இணைப்பை ஒட்டவும்.",
+  "importHint": "https://www.tiktok.com/... அல்லது https://...",
+  "importPaste": "ஒட்டு",
+  "importGenerate": "செய்முறையை உருவாக்கு",
+  "importExtracting": "செய்முறையை எடுக்கிறது...",
+  "importInvalidLink": "சரியான http/https இணைப்பை உள்ளிடவும்.",
+  "importErrBusy": "AI சேவை தற்போது பிஸியாக உள்ளது. சிறிது நேரம் கழித்து மீண்டும் முயற்சிக்கவும்.",
+  "importErrGeneric": "இந்த செய்முறையை இறக்குமதி செய்ய முடியவில்லை. மீண்டும் முயற்சிக்கவும்.",
+  "importErrSave": "செய்முறையைச் சேமிக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.",
+  "importSave": "Cooked! இல் சேமி",
+  "importSaving": "சேமிக்கிறது...",
+  "importSaved": "\"{name}\" Cooked! இல் சேமிக்கப்பட்டது",
+  "importIngredients": "பொருட்கள் ({n})",
+  "importUntitled": "உருவாக்கப்பட்ட செய்முறை"
 }
