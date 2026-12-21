@@ -78,4 +78,36 @@ class RecipeStore extends ChangeNotifier {
 
   Future<void> toggleSaved(Recipe recipe) =>
       setSaved(recipe.id, !recipe.isFavorite);
+
+  /// Calls the Supabase Edge Function `import-recipe` to extract/generate
+  /// a structured recipe from a Web, TikTok, or Instagram URL.
+  Future<Map<String, dynamic>> importRecipeFromUrl(String url) async {
+    final res = await Supabase.instance.client.functions.invoke(
+      'import-recipe',
+      body: {'url': url},
+    );
+    if (res.status != 200) {
+      throw Exception(res.data?['error'] ?? 'Failed to import recipe');
+    }
+    final data = res.data as Map<String, dynamic>;
+    return data['recipe'] as Map<String, dynamic>;
+  }
+
+  /// Inserts an AI-generated recipe into the Supabase `recipes` table.
+  Future<void> saveImportedRecipe(Map<String, dynamic> recipeData) async {
+    await Supabase.instance.client.from('recipes').insert({
+      'name': recipeData['name'] ?? 'Untitled Recipe',
+      'calories': recipeData['calories'] ?? 400,
+      'duration': recipeData['duration'] ?? 30,
+      'rating': (recipeData['rating'] ?? 4.8).toDouble(),
+      'reviews': recipeData['reviews'] ?? 1,
+      'image_url': recipeData['image_url'] ?? 'assets/nasi_goreng.jpeg',
+      'category': recipeData['category'] ?? 'Main',
+      'cuisine': recipeData['cuisine'] ?? 'Malaysian',
+      'difficulty': recipeData['difficulty'] ?? 'Easy',
+      'ingredients': recipeData['ingredients'] ?? [],
+      'steps': recipeData['steps'] ?? [],
+      'is_favorite': true,
+    });
+  }
 }

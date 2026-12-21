@@ -8,6 +8,7 @@ import 'l10n/translation_store.dart';
 import 'pages/favorites_page.dart';
 import 'pages/home_page.dart';
 import 'pages/search_page.dart';
+import 'pages/import_recipe_sheet.dart';
 import 'pages/settings_page.dart';
 import 'theme/dapur_theme.dart';
 
@@ -161,6 +162,11 @@ class _ResponsiveShellState extends State<ResponsiveShell> {
                     style: DapurTheme.display(context, size: 22),
                   ),
                   const Spacer(),
+                  IconButton(
+                    tooltip: 'Import Recipe with AI',
+                    onPressed: () => showImportRecipeSheet(context),
+                    icon: Icon(Icons.auto_awesome, color: DapurColors.terracotta),
+                  ),
                   const _ThemeToggleButton(),
                   IconButton(
                     tooltip: context.tr('tipDisplaySettings'),
