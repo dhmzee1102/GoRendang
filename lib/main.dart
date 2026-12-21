@@ -192,7 +192,13 @@ class _ResponsiveShellState extends State<ResponsiveShell> {
             alpha: context.isDark ? 0.28 : 0.14,
           ),
           selectedIndex: _index,
-          onDestinationSelected: _selectTab,
+          onDestinationSelected: (index) {
+            if (index == 3) {
+              showImportRecipeSheet(context);
+              return;
+            }
+            _selectTab(index);
+          },
           destinations: [
             NavigationDestination(
               icon: Icon(Icons.menu_book_outlined, color: context.mutedInk),
@@ -211,6 +217,12 @@ class _ResponsiveShellState extends State<ResponsiveShell> {
               selectedIcon:
                   Icon(Icons.bookmark_rounded, color: context.accentInk),
               label: context.tr('navSaved'),
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.auto_awesome_outlined, color: context.mutedInk),
+              selectedIcon:
+                  Icon(Icons.auto_awesome, color: context.accentInk),
+              label: 'Import',
             ),
           ],
         ),
