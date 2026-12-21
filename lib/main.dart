@@ -405,6 +405,12 @@ class _DesktopSidebar extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
               ],
+              _SidebarNavButton(
+                icon: Icons.auto_awesome_outlined,
+                label: 'Import Recipe',
+                selected: false,
+                onTap: () => showImportRecipeSheet(context),
+              ),
               const Spacer(),
               Divider(color: context.hairline, height: 24),
               ValueListenableBuilder<bool>(
