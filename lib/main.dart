@@ -157,7 +157,7 @@ class _ResponsiveShellState extends State<ResponsiveShell> {
               child: Row(
                 children: [
                   Text(
-                    'GoRendang',
+                    'Cooked!',
                     style: DapurTheme.display(context, size: 22),
                   ),
                   const Spacer(),
@@ -355,7 +355,7 @@ class _DesktopSidebar extends StatelessWidget {
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  'GoRendang',
+                  'Cooked!',
                   maxLines: 1,
                   style: DapurTheme.display(context, size: 26),
                 ),

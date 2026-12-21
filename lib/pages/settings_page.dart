@@ -246,7 +246,7 @@ class DapurSettingsContent extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'GoRendang',
+                            'Cooked!',
                             style: TextStyle(
                               fontWeight: FontWeight.w700,
                               fontSize: 14,
@@ -265,7 +265,7 @@ class DapurSettingsContent extends StatelessWidget {
                     OutlinedButton(
                       onPressed: () => showLicensePage(
                         context: context,
-                        applicationName: 'GoRendang',
+                        applicationName: 'Cooked!',
                         applicationVersion: '2.0.0',
                       ),
                       child: Text(context.tr('viewLicenses')),

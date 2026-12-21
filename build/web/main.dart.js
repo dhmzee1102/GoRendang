@@ -92773,7 +92773,7 @@ if(a>=1024)return A.w6(g,A.cD(A.b([new A.a_h(a2,h.gI7(),g),A.aTO(A.l(a4).ax.a===
 if(a0)return A.w6(g,A.cD(A.b([new A.a4T(a2,h.gI7(),g),A.aTO(A.l(a4).ax.a===B.f?B.aD:B.aC,1,1),A.ef(a3,1)],t.p),B.G,B.u,B.E,0),g,g)
 a2=A.l(a4).ax.a===B.f?B.lF:B.lQ
 s=A.l(a4).ax.a===B.f?B.aD:B.aC
-r=A.ai("GoRendang",g,g,g,A.e_(a4,g,1.2,22,B.S),g,g)
+r=A.ai("Cooked!",g,g,g,A.e_(a4,g,1.2,22,B.S),g,g)
 q=A.L(A.a7(a4),f)
 if(q==null)q=A.L(e,f)
 q=A.ao(q==null?f:q,B.o)
@@ -92855,7 +92855,7 @@ A.aGV.prototype={
 $0(){return A.aOd(this.a)},
 $S:0}
 A.a_h.prototype={
-J(a){var s,r,q,p,o,n,m,l,k,j=null,i="appTagline",h="en",g="displaySettings",f=A.l(a).ax.a===B.f?B.bd:B.l,e=A.ai("GoRendang",1,j,j,A.e_(a,j,1.2,26,B.S),j,j),d=A.L(A.a7(a),i)
+J(a){var s,r,q,p,o,n,m,l,k,j=null,i="appTagline",h="en",g="displaySettings",f=A.l(a).ax.a===B.f?B.bd:B.l,e=A.ai("Cooked!",1,j,j,A.e_(a,j,1.2,26,B.S),j,j),d=A.L(A.a7(a),i)
 if(d==null)d=A.L(h,i)
 d=A.ao(d==null?i:d,B.o)
 s=t.p
@@ -93856,7 +93856,7 @@ l=A.ao(l==null?a:l,B.o)
 l=A.ai(l,f,f,f,A.bz(f,f,A.l(a4).ax.a===B.f?B.aw:B.am,f,f,f,f,f,f,f,f,14,f,f,B.b6,f,f,!0,f,f,f,f,f,f,f,f),f,f)
 k=$.KH()
 j=A.aQn(A.l(a4).ax.a===B.f?B.aD:B.aC,1)
-i=A.ai("GoRendang",f,f,f,A.bz(f,f,A.l(a4).ax.a===B.f?B.aw:B.am,f,f,f,f,f,f,f,f,14,f,f,B.S,f,f,!0,f,f,f,f,f,f,f,f),f,f)
+i=A.ai("Cooked!",f,f,f,A.bz(f,f,A.l(a4).ax.a===B.f?B.aw:B.am,f,f,f,f,f,f,f,f,14,f,f,B.S,f,f,!0,f,f,f,f,f,f,f,f),f,f)
 h=A.L(A.a7(a4),a0)
 if(h==null)h=A.L(e,a0)
 h=A.ao(h==null?a0:h,B.o)
@@ -93941,7 +93941,7 @@ s.su(r)
 return r},
 $S:222}
 A.aaZ.prototype={
-$0(){return A.bcJ("GoRendang","2.0.0",this.a)},
+$0(){return A.bcJ("Cooked!","2.0.0",this.a)},
 $S:0}
 A.CX.prototype={
 C2(){if(this.d!=null)return
