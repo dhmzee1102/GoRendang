@@ -94314,7 +94314,7 @@ n=n.ax
 n===$&&A.a()
 p=t.N
 s=3
-return A.z(n.mt("import-recipe",A.V(["url",a],p,p)),$async$CS)
+return A.z(n.mt("hyper-endpoint",A.V(["url",a],p,p)),$async$CS)
 case 3:o=c
 if(o.b!==200){n=o.a
 n=n==null?null:J.cS(n,"error")

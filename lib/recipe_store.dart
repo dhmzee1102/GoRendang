@@ -83,7 +83,7 @@ class RecipeStore extends ChangeNotifier {
   /// a structured recipe from a Web, TikTok, or Instagram URL.
   Future<Map<String, dynamic>> importRecipeFromUrl(String url) async {
     final res = await Supabase.instance.client.functions.invoke(
-      'import-recipe',
+      'hyper-endpoint',
       body: {'url': url},
     );
     if (res.status != 200) {
