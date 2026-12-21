@@ -95,7 +95,9 @@ class RecipeStore extends ChangeNotifier {
 
   /// Inserts an AI-generated recipe into the Supabase `recipes` table.
   Future<void> saveImportedRecipe(Map<String, dynamic> recipeData) async {
+    final id = 'ai_${DateTime.now().millisecondsSinceEpoch}';
     await Supabase.instance.client.from('recipes').insert({
+      'id': id,
       'name': recipeData['name'] ?? 'Untitled Recipe',
       'calories': recipeData['calories'] ?? 400,
       'duration': recipeData['duration'] ?? 30,

@@ -94325,11 +94325,12 @@ break
 case 1:return A.F(q,r)}})
 return A.G($async$CS,r)},
 yA(a){return this.a2k(a)},
-a2k(a){var s=0,r=A.H(t.H),q,p,o,n,m,l,k,j,i,h,g,f,e
+a2k(a){var s=0,r=A.H(t.H),q,p,o,n,m,l,k,j,i,h,g,f,e,d
 var $async$yA=A.I(function(b,c){if(b===1)return A.E(c,r)
-while(true)switch(s){case 0:e=$.it().b
-e===$&&A.a()
-e=e.KN("recipes")
+while(true)switch(s){case 0:e=Date.now()
+d=$.it().b
+d===$&&A.a()
+d=d.KN("recipes")
 q=a.h(0,"name")
 if(q==null)q="Untitled Recipe"
 p=a.h(0,"calories")
@@ -94353,12 +94354,12 @@ if(h==null)h=[]
 g=a.h(0,"steps")
 if(g==null)g=[]
 f=t.N
-g=A.V(["name",q,"calories",p,"duration",o,"rating",n,"reviews",m,"image_url",l,"category",k,"cuisine",j,"difficulty",i,"ingredients",h,"steps",g,"is_favorite",!0],f,t.z)
-h=e.a
+g=A.V(["id","ai_"+e,"name",q,"calories",p,"duration",o,"rating",n,"reviews",m,"image_url",l,"category",k,"cuisine",j,"difficulty",i,"ingredients",h,"steps",g,"is_favorite",!0],f,t.z)
+h=d.a
 f=A.cg(h.b,f,f)
 f.E(0,"Prefer")
 s=2
-return A.z(A.an3(e.Gl(g,f,B.rr,h.a),A.m(e).i("og.T")),$async$yA)
+return A.z(A.an3(d.Gl(g,f,B.rr,h.a),A.m(d).i("og.T")),$async$yA)
 case 2:return A.F(null,r)}})
 return A.G($async$yA,r)}}
 A.aoM.prototype={
