@@ -42,14 +42,14 @@ const RESOURCES = {"assets/AssetManifest.bin": "eab9bfa643048e18e836c16eb2d7c63a
 "canvaskit/skwasm_heavy.wasm": "8034ad26ba2485dab2fd49bdd786837b",
 "favicon.png": "5dcef449791fa27946b3d35ad8803796",
 "flutter.js": "888483df48293866f9f41d3d9274a779",
-"flutter_bootstrap.js": "34c8bd599b5123d73433386fd56936e5",
+"flutter_bootstrap.js": "4d00934a472506565eefa871241b0810",
 "icons/Icon-192.png": "ac9a721a12bbc803b44f645561ecb1e1",
 "icons/Icon-512.png": "96e752610906ba2a93c65f8abe1645f1",
 "icons/Icon-maskable-192.png": "c457ef57daa1d16f64b27b786ec2ea3c",
 "icons/Icon-maskable-512.png": "301a7604d45b3e739efc881eb04896ea",
 "index.html": "67baa81c66ccbcc7331566212771811b",
 "/": "67baa81c66ccbcc7331566212771811b",
-"main.dart.js": "cf6786b869735f8dae9ec5832db9366a",
+"main.dart.js": "b19c5d156fa700b41e33863bd63a0153",
 "manifest.json": "e8bc21fb23e33ddef991bbe93eb6a287",
 "version.json": "322dfa94430cc69aa45ce83495f46466"};
 // The application shell files that are downloaded before a service worker can

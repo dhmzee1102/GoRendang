@@ -162,11 +162,6 @@ class _ResponsiveShellState extends State<ResponsiveShell> {
                     style: DapurTheme.display(context, size: 22),
                   ),
                   const Spacer(),
-                  IconButton(
-                    tooltip: 'Import Recipe with AI',
-                    onPressed: () => showImportRecipeSheet(context),
-                    icon: Icon(Icons.auto_awesome, color: DapurColors.terracotta),
-                  ),
                   const _ThemeToggleButton(),
                   IconButton(
                     tooltip: context.tr('tipDisplaySettings'),
@@ -290,7 +285,13 @@ class _TabletRail extends StatelessWidget {
               child: NavigationRail(
                 backgroundColor: context.cardBg,
                 selectedIndex: selectedIndex,
-                onDestinationSelected: onSelect,
+                onDestinationSelected: (index) {
+                  if (index == 3) {
+                    showImportRecipeSheet(context);
+                    return;
+                  }
+                  onSelect(index);
+                },
                 labelType: NavigationRailLabelType.all,
                 indicatorColor: DapurColors.terracotta.withValues(
                   alpha: context.isDark ? 0.28 : 0.14,
@@ -324,6 +325,13 @@ class _TabletRail extends StatelessWidget {
                     selectedIcon:
                         Icon(Icons.bookmark_rounded, color: context.accentInk),
                     label: Text(context.tr('navSaved')),
+                  ),
+                  NavigationRailDestination(
+                    icon: Icon(Icons.auto_awesome_outlined,
+                        color: context.mutedInk),
+                    selectedIcon:
+                        Icon(Icons.auto_awesome, color: context.accentInk),
+                    label: const Text('Import'),
                   ),
                 ],
               ),
