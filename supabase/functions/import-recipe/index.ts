@@ -6,6 +6,102 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
+// Gemini is sometimes overloaded (503) or rate limited (429). Those are
+// temporary, so retry and then fall back to the next model before giving up.
+const GEMINI_MODELS = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
+const ATTEMPTS_PER_MODEL = 2;
+const RETRY_DELAY_MS = 1000;
+const REQUEST_TIMEOUT_MS = 20_000;
+// Fetching the recipe page itself, before Gemini is called.
+const SOURCE_TIMEOUT_MS = 8_000;
+// The whole request (page fetch + Gemini) must finish within this, so we
+// answer before the app gives up at 120s.
+const TOTAL_BUDGET_MS = 90_000;
+// Not worth starting another Gemini attempt with less time left than this.
+const MIN_ATTEMPT_MS = 5_000;
+// Overloaded upstream: worth retrying the same model.
+const RETRYABLE_STATUSES = new Set([500, 502, 503, 504]);
+// Credentials/permission problems: no other model will work either.
+const FATAL_STATUSES = new Set([401, 403]);
+
+function sleep(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+type GeminiResult =
+  | { ok: true; rawJson: string }
+  | { ok: false; busy: boolean; detail: string };
+
+async function callGemini(
+  prompt: string,
+  apiKey: string,
+  deadline: number
+): Promise<GeminiResult> {
+  let lastDetail = "";
+  // True if any model was overloaded/unreachable, i.e. trying later may work.
+  let sawTemporary = false;
+
+  for (const model of GEMINI_MODELS) {
+    for (let attempt = 1; attempt <= ATTEMPTS_PER_MODEL; attempt++) {
+      const remaining = deadline - Date.now();
+      if (remaining < MIN_ATTEMPT_MS) {
+        return { ok: false, busy: sawTemporary, detail: lastDetail };
+      }
+
+      let res: Response;
+      try {
+        res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }],
+              generationConfig: { responseMimeType: "application/json" },
+            }),
+            signal: AbortSignal.timeout(Math.min(REQUEST_TIMEOUT_MS, remaining)),
+          }
+        );
+      } catch (err) {
+        // Network error or timeout. Only the error name is kept: the message
+        // can contain the request URL.
+        lastDetail = `${model}: ${err instanceof Error ? err.name : "fetch failed"}`;
+        sawTemporary = true;
+        if (attempt < ATTEMPTS_PER_MODEL) await sleep(RETRY_DELAY_MS * attempt);
+        continue;
+      }
+
+      if (res.ok) {
+        const data = await res.json();
+        const rawJson = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (rawJson) return { ok: true, rawJson };
+        lastDetail = `${model}: empty response`;
+        break; // e.g. blocked by a safety filter: try the next model
+      }
+
+      lastDetail = `${model} (${res.status}): ${await res.text()}`;
+      // A bad key will not get better with another model or another try.
+      if (FATAL_STATUSES.has(res.status)) return { ok: false, busy: false, detail: lastDetail };
+      if (res.status === 429) {
+        // Rate limits last longer than a retry delay: move on to the next model.
+        sawTemporary = true;
+        break;
+      }
+      if (!RETRYABLE_STATUSES.has(res.status)) break; // e.g. a model that was retired
+      sawTemporary = true;
+      if (attempt < ATTEMPTS_PER_MODEL) await sleep(RETRY_DELAY_MS * attempt);
+    }
+  }
+  return { ok: false, busy: sawTemporary, detail: lastDetail };
+}
+
+function jsonResponse(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
+
 function detectPlatform(url: string): "tiktok" | "instagram" | "web" {
   const lower = url.toLowerCase();
   if (lower.includes("tiktok.com")) return "tiktok";
@@ -39,7 +135,8 @@ async function fetchSourceContent(url: string, platform: string) {
   if (platform === "tiktok") {
     try {
       const oembedRes = await fetch(
-        `https://www.tiktok.com/oembed?url=${encodeURIComponent(url)}`
+        `https://www.tiktok.com/oembed?url=${encodeURIComponent(url)}`,
+        { signal: AbortSignal.timeout(SOURCE_TIMEOUT_MS) }
       );
       if (oembedRes.ok) {
         const data = await oembedRes.json();
@@ -57,6 +154,7 @@ async function fetchSourceContent(url: string, platform: string) {
         "User-Agent":
           "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
       },
+      signal: AbortSignal.timeout(SOURCE_TIMEOUT_MS),
     });
     if (res.ok) {
       const html = await res.text();
@@ -86,23 +184,16 @@ Deno.serve(async (req: Request) => {
   try {
     const { url } = await req.json();
     if (!url || typeof url !== "string") {
-      return new Response(JSON.stringify({ error: "Missing 'url' in request body" }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return jsonResponse({ error: "Missing 'url' in request body", code: "bad_request" }, 400);
     }
 
     const geminiKey = Deno.env.get("GEMINI_API_KEY");
     if (!geminiKey) {
-      return new Response(
-        JSON.stringify({ error: "GEMINI_API_KEY secret is not configured in Supabase" }),
-        {
-          status: 500,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
-      );
+      console.error("GEMINI_API_KEY secret is not configured in Supabase");
+      return jsonResponse({ error: "Internal error", code: "internal" }, 500);
     }
 
+    const deadline = Date.now() + TOTAL_BUDGET_MS;
     const platform = detectPlatform(url);
     const { text, imageUrl } = await fetchSourceContent(url, platform);
 
@@ -134,54 +225,35 @@ Return ONLY valid JSON with this exact structure:
   ]
 }`;
 
-    const geminiRes = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: {
-            responseMimeType: "application/json",
-          },
-        }),
-      }
-    );
-
-    if (!geminiRes.ok) {
-      const errText = await geminiRes.text();
-      return new Response(
-        JSON.stringify({ error: `Gemini API error: ${errText}` }),
+    const gemini = await callGemini(prompt, geminiKey, deadline);
+    if (!gemini.ok) {
+      console.error("Gemini failed:", gemini.detail);
+      // `code` lets the app show a friendly message; `busy` means "try again".
+      return jsonResponse(
         {
-          status: 502,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
+          error: gemini.busy
+            ? "The AI service is busy right now. Please try again in a minute."
+            : "The AI service could not read this recipe.",
+          code: gemini.busy ? "ai_busy" : "ai_failed",
+        },
+        gemini.busy ? 503 : 502
       );
     }
 
-    const geminiData = await geminiRes.json();
-    const rawJson = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!rawJson) {
-      return new Response(
-        JSON.stringify({ error: "Empty response from Gemini" }),
-        {
-          status: 502,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
+    let recipe;
+    try {
+      recipe = JSON.parse(gemini.rawJson);
+    } catch {
+      console.error("Gemini returned invalid JSON");
+      return jsonResponse(
+        { error: "The AI service could not read this recipe.", code: "ai_failed" },
+        502
       );
     }
-
-    const recipe = JSON.parse(rawJson);
-    return new Response(JSON.stringify({ recipe, platform }), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return jsonResponse({ recipe, platform });
   } catch (err) {
-    return new Response(
-      JSON.stringify({ error: err instanceof Error ? err.message : String(err) }),
-      {
-        status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      }
-    );
+    // Log the real error here only: it can contain URLs or other internals.
+    console.error("import-recipe failed:", err);
+    return jsonResponse({ error: "Internal error", code: "internal" }, 500);
   }
 });

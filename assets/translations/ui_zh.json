@@ -124,5 +124,20 @@
   "photoGrid": "图片网格",
   "compactList": "紧凑列表",
   "aboutLine": "马来西亚家常菜笔记 · v2.0",
-  "viewLicenses": "查看许可"
+  "viewLicenses": "查看许可",
+  "importTitle": "用 AI 导入食谱",
+  "importIntro": "粘贴任意网站、TikTok 或 Instagram 的食谱链接。",
+  "importHint": "https://www.tiktok.com/... 或 https://...",
+  "importPaste": "粘贴",
+  "importGenerate": "生成食谱",
+  "importExtracting": "正在提取食谱…",
+  "importInvalidLink": "请输入有效的 http/https 链接。",
+  "importErrBusy": "AI 服务目前繁忙，请稍后再试。",
+  "importErrGeneric": "无法导入此食谱，请重试。",
+  "importErrSave": "无法保存食谱，请重试。",
+  "importSave": "保存到 Cooked!",
+  "importSaving": "正在保存…",
+  "importSaved": "已将“{name}”保存到 Cooked!",
+  "importIngredients": "食材（{n}）",
+  "importUntitled": "已生成的食谱"
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../l10n/app_strings.dart';
 import '../recipe_store.dart';
 import '../theme/dapur_theme.dart';
 
@@ -67,7 +68,7 @@ class _ImportRecipeContentState extends State<_ImportRecipeContent> {
   Future<void> _generate() async {
     final url = _urlController.text.trim();
     if (url.isEmpty || !url.startsWith('http')) {
-      setState(() => _error = 'Please enter a valid http/https link.');
+      setState(() => _error = context.tr('importInvalidLink'));
       return;
     }
     setState(() {
@@ -86,7 +87,9 @@ class _ImportRecipeContentState extends State<_ImportRecipeContent> {
     } catch (e) {
       if (mounted) {
         setState(() {
-          _error = e.toString().replaceFirst('Exception: ', '');
+          _error = context.tr(e is ImportRecipeException && e.busy
+              ? 'importErrBusy'
+              : 'importErrGeneric');
           _loading = false;
         });
       }
@@ -102,14 +105,16 @@ class _ImportRecipeContentState extends State<_ImportRecipeContent> {
         Navigator.of(context).pop();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Saved "${_generated!['name']}" to Cooked!'),
+            content: Text(context.tr('importSaved', {
+              'name': '${_generated!['name'] ?? context.tr('importUntitled')}',
+            })),
           ),
         );
       }
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
         setState(() {
-          _error = 'Failed to save: $e';
+          _error = context.tr('importErrSave');
           _saving = false;
         });
       }
@@ -138,7 +143,7 @@ class _ImportRecipeContentState extends State<_ImportRecipeContent> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Import Recipe with AI',
+                    context.tr('importTitle'),
                     style: DapurTheme.display(context, size: 20),
                   ),
                 ),
@@ -150,7 +155,7 @@ class _ImportRecipeContentState extends State<_ImportRecipeContent> {
             ),
             const SizedBox(height: 6),
             Text(
-              'Paste a recipe link from any website, TikTok, or Instagram.',
+              context.tr('importIntro'),
               style: TextStyle(fontSize: 13, color: context.mutedInk),
             ),
             const SizedBox(height: 16),
@@ -158,7 +163,7 @@ class _ImportRecipeContentState extends State<_ImportRecipeContent> {
               controller: _urlController,
               onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
-                hintText: 'https://www.tiktok.com/... or https://...',
+                hintText: context.tr('importHint'),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(DapurRadii.control),
                 ),
@@ -184,7 +189,7 @@ class _ImportRecipeContentState extends State<_ImportRecipeContent> {
                         ),
                       ),
                     IconButton(
-                      tooltip: 'Paste',
+                      tooltip: context.tr('importPaste'),
                       onPressed: _pasteFromClipboard,
                       icon: const Icon(Icons.content_paste_rounded, size: 18),
                     ),
@@ -218,7 +223,8 @@ class _ImportRecipeContentState extends State<_ImportRecipeContent> {
                         ),
                       )
                     : const Icon(Icons.auto_awesome),
-                label: Text(_loading ? 'Extracting Recipe...' : 'Generate Recipe'),
+                label: Text(context.tr(
+                    _loading ? 'importExtracting' : 'importGenerate')),
               ),
             ),
             if (_generated != null) ...[
@@ -234,7 +240,7 @@ class _ImportRecipeContentState extends State<_ImportRecipeContent> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      _generated!['name'] ?? 'Generated Recipe',
+                      _generated!['name'] ?? context.tr('importUntitled'),
                       style: TextStyle(
                         fontWeight: FontWeight.w700,
                         fontSize: 16,
@@ -243,12 +249,14 @@ class _ImportRecipeContentState extends State<_ImportRecipeContent> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '${_generated!['duration'] ?? 30} min · ${_generated!['calories'] ?? 400} kcal · ${_generated!['cuisine'] ?? 'Malaysian'}',
+                      '${context.tr('minutes', {'n': _generated!['duration'] ?? 30})} · ${context.tr('kcal', {'n': _generated!['calories'] ?? 400})} · ${_generated!['cuisine'] ?? 'Malaysian'}',
                       style: TextStyle(fontSize: 12, color: context.mutedInk),
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      'Ingredients (${(_generated!['ingredients'] as List?)?.length ?? 0})',
+                      context.tr('importIngredients', {
+                        'n': (_generated!['ingredients'] as List?)?.length ?? 0,
+                      }),
                       style: TextStyle(
                         fontWeight: FontWeight.w600,
                         fontSize: 13,
@@ -276,7 +284,8 @@ class _ImportRecipeContentState extends State<_ImportRecipeContent> {
                                 ),
                               )
                             : const Icon(Icons.bookmark_add_rounded),
-                        label: Text(_saving ? 'Saving...' : 'Save to Cooked!'),
+                        label: Text(context
+                            .tr(_saving ? 'importSaving' : 'importSave')),
                       ),
                     ),
                   ],

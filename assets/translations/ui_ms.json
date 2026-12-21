@@ -124,5 +124,20 @@
   "photoGrid": "Grid Foto",
   "compactList": "Senarai Padat",
   "aboutLine": "Buku nota masakan rumah Malaysia · v2.0",
-  "viewLicenses": "Lihat lesen"
+  "viewLicenses": "Lihat lesen",
+  "importTitle": "Import Resipi dengan AI",
+  "importIntro": "Tampal pautan resipi daripada mana-mana laman web, TikTok atau Instagram.",
+  "importHint": "https://www.tiktok.com/... atau https://...",
+  "importPaste": "Tampal",
+  "importGenerate": "Jana Resipi",
+  "importExtracting": "Mengekstrak resipi...",
+  "importInvalidLink": "Sila masukkan pautan http/https yang sah.",
+  "importErrBusy": "Perkhidmatan AI sedang sibuk. Sila cuba lagi sebentar.",
+  "importErrGeneric": "Resipi ini tidak dapat diimport. Sila cuba lagi.",
+  "importErrSave": "Resipi tidak dapat disimpan. Sila cuba lagi.",
+  "importSave": "Simpan ke Cooked!",
+  "importSaving": "Menyimpan...",
+  "importSaved": "\"{name}\" disimpan ke Cooked!",
+  "importIngredients": "Bahan-bahan ({n})",
+  "importUntitled": "Resipi Dijana"
 }
